@@ -1,3 +1,5 @@
+env/config.yaml
+*.pyc
 **/local_configuration.yaml
 .idea/workspace.xml
 **/__pycache__/

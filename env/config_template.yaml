@@ -5,4 +5,6 @@ devops:
   client_secret: ${DEVOPS_CLIENT_SECRET}
   scope: ${DEVOPS_CLIENT_SCOPE}
   test_plan_id: ${TEST_PLAN_ID}
-
+api:
+  url:
+  token:
