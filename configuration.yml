@@ -1,0 +1,8 @@
+devops:
+  url: ${DEVOPS_SERVICE_URL}
+  client_id: ${DEVOPS_CLIENT_ID}
+  tenant_id: ${DEVOPS_TENANT_ID}
+  client_secret: ${DEVOPS_CLIENT_SECRET}
+  scope: ${DEVOPS_CLIENT_SCOPE}
+  test_plan_id: ${TEST_PLAN_ID}
+
