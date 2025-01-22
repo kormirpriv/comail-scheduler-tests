@@ -7,4 +7,9 @@ devops:
   test_plan_id: ${TEST_PLAN_ID}
 api:
   url:
-  token:
+token_auth:
+  token_url:
+  username:
+  password:
+  scope:
+  client_id:

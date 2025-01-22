@@ -4,6 +4,8 @@ import pytest
 import requests
 import os
 import yaml
+from requests import RequestException
+
 from utils.api_client import APIClient
 
 logger = getLogger(__name__)
@@ -25,8 +27,34 @@ def configuration() -> dict:
         return yaml.safe_load(file)
 
 
+@pytest.fixture(scope="session")
+def auth_token(configuration: dict) -> str:
+    location = configuration.get("token_auth").get("token_url")
+    payload = {
+        "username": configuration.get("token_auth").get("username"),
+        "password": configuration.get("token_auth").get("password"),
+        "grant_type": "password",
+        "scope": configuration.get("token_auth").get("scope"),
+        "client_id": configuration.get("token_auth").get("client_id"),
+        "response_type": "token id_token",
+    }
+    headers = {
+        "Content-Type": "application/x-www-form-urlencoded",
+    }
+
+    try:
+        response = requests.post(location, data=payload, headers=headers)
+        response.raise_for_status()
+        token = response.json().get("access_token")
+        if not token:
+            raise ValueError("Token not found in response")
+        return token
+    except RequestException as e:
+        raise RequestException(e)
+    except ValueError as e:
+        raise ValueError(e)
+
+
 @pytest.fixture
-def api_client(configuration: dict) -> APIClient:
-    return APIClient(
-        base_url=configuration["api"]["url"], token=configuration["api"]["token"]
-    )
+def api_client(configuration: dict, auth_token: str) -> APIClient:
+    return APIClient(base_url=configuration["api"]["url"], token=auth_token)
