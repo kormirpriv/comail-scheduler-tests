@@ -6,10 +6,12 @@ devops:
   scope: ${DEVOPS_CLIENT_SCOPE}
   test_plan_id: ${TEST_PLAN_ID}
 api:
-  url:
+  url: ${API_BASE_URL}
 token_auth:
-  token_url:
-  username:
-  password:
-  scope:
-  client_id:
+  token_url: ${ROPC_SPN_URL}
+  user_username: ${ROPC_USER_SPN_USER_NAME}
+  user_password: ${ROPC_USER_SPN_PASSWORD}
+  admin_username: ${ROPC_ADMIN_SPN_USER_NAME}
+  admin_password: ${ROPC_ADMIN_SPN_PASSWORD}
+  scope: ${ROPC_SPN_SCOPE}
+  client_id: ${ROPC_SPN_CLIENT_ID}

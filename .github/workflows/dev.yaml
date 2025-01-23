@@ -1,0 +1,63 @@
+name: Co-Mail_Scheduler API tests
+
+on:
+  pull_request:
+    branches:
+      - 'main'
+  schedule:
+    - cron: "0 1 * * *" # Run every day at 1am UTC (2am CET)
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        description: 'Select environment (testing, development)'
+        options:
+          - development
+          - testing
+      titles:
+        type: boolean
+        default: true
+        description: 'Run tests for tiltles'
+      pool_weeks:
+        type: boolean
+        default: true
+        description: 'Run tests for pool_weeks'
+      reservations:
+        type: boolean
+        default: true
+        description: 'Run tests for reservations'
+jobs:
+  Titles:
+    name: Title tests
+    runs-on: self-hosted
+    environment: ${{inputs.environment || 'development'}}
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          pip install poetry
+          poetry install
+      - name: Set config
+        env:
+          ROPC_ADMIN_SPN_PASSWORD: ${{secrets.ROPC_ADMIN_SPN_PASSWORD}}
+          ROPC_ADMIN_SPN_USER_NAME: ${{vars.ROPC_ADMIN_SPN_USER_NAME}}
+          ROPC_USER_SPN_PASSWORD: ${{secrets.ROPC_USER_SPN_PASSWORD}}
+          ROPC_USER_SPN_USER_NAME: ${{vars.ROPC_USER_SPN_USER_NAME}}
+          ROPC_SPN_CLIENT_ID: ${{vars.ROPC_SPN_CLIENT_ID}}
+          ROPC_SPN_URL: ${{vars.ROPC_SPN_URL}}
+          ROPC_SPN_SCOPE: ${{vars.ROPC_SPN_SCOPE}}
+
+          API_BASE_URL: ${{vars.API_BASE_URL}}
+
+        run: |
+          envsubst < env/config_template.yaml > env/config.yaml
+          sync
+          cat env/config.yaml
+      - name: Run Titles' API tests
+        run: |
+          poetry run pytest -v -s tests/titles_tests/test_titles.py

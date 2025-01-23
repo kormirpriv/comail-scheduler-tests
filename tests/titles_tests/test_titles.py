@@ -73,7 +73,7 @@ def validate_json_response_with_params(data: List[Title], params: dict) -> list:
             return [f"Error extracting values for field '{order_by}': {e}"]
 
         # Validate sorting
-        if values != sorted(values):
+        if values != sorted(values, key=lambda x: x.replace('-', '').replace(' ', '').lower()):
             return [f"Order by {order_by} failed. Items are not sorted."]
 
         return []
@@ -145,7 +145,7 @@ class TestTitles:
     @pytest.mark.parametrize(
         "params",
         [
-            {"search": "american"},
+            {"search": "EMEDCO"},
             {"order_by": "customer__name"},
             {"order_by": "alpha_code"},
             {"order_by": "mail_class"},
@@ -153,11 +153,11 @@ class TestTitles:
             {"status": "Active"},
             {"page": 2},
             {"page_size": 30},
-            {"search": "HTG", "status": "Active"},
-            {"search": "VET", "order_by": "customer__name"},
-            {"search": "JOURNAL", "order_by": "title", "page_size": 12},
+            {"search": "EBG", "status": "Active"},
+            {"search": "Marketing_Mail", "order_by": "customer__name"},
+            {"search": "COSTCO", "order_by": "title", "page_size": 12},
             {
-                "search": "CCM",
+                "search": "Quad Martinsburg",
                 "order_by": "customer__name",
                 "page_size": 17,
                 "status": "Active",

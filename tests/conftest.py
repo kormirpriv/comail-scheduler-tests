@@ -28,11 +28,11 @@ def configuration() -> dict:
 
 
 @pytest.fixture(scope="session")
-def auth_token(configuration: dict) -> str:
+def auth_token_user(configuration: dict) -> str:
     location = configuration.get("token_auth").get("token_url")
     payload = {
-        "username": configuration.get("token_auth").get("username"),
-        "password": configuration.get("token_auth").get("password"),
+        "username": configuration.get("token_auth").get("user_username"),
+        "password": configuration.get("token_auth").get("user_password"),
         "grant_type": "password",
         "scope": configuration.get("token_auth").get("scope"),
         "client_id": configuration.get("token_auth").get("client_id"),
@@ -56,5 +56,5 @@ def auth_token(configuration: dict) -> str:
 
 
 @pytest.fixture
-def api_client(configuration: dict, auth_token: str) -> APIClient:
-    return APIClient(base_url=configuration["api"]["url"], token=auth_token)
+def api_client(configuration: dict, auth_token_user: str) -> APIClient:
+    return APIClient(base_url=configuration["api"]["url"], token=auth_token_user)
