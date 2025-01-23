@@ -1,101 +1,13 @@
 import logging
-from typing import List
+import random
 import pytest
 import os
 from pydantic import ValidationError
 from utils.api_client import APIClient
-from .model import TitlesResponse, Title, Customer
+from .model import TitlesResponse, Title
+from .helpers import validate_json_response_with_params
 
 logger = logging.getLogger(__name__)
-
-
-def validate_json_response_with_params(data: List[Title], params: dict) -> list:
-
-    errors = []
-
-    def validate_search(search_term: str) -> list:
-        errors = []
-        for item in data:
-            fields_to_check = [
-                item.title,
-                item.alpha_code,
-                item.mail_class,
-                item.origin,
-                item.customer.name,
-            ]
-
-            if not any(
-                search_term.lower() in str(field).lower()
-                for field in fields_to_check
-                if field
-            ):
-                errors.append(
-                    f"Item {item.id} does not match the search term '{search_term}' in any of the fields"
-                )
-        return errors
-
-    def validate_status(status: str) -> list:
-        if status.lower() != "active":
-            if data:
-                return [f"Returned result for non-active status "]
-        else:
-            return [
-                f"Item {item.id} has status '{item.status}', expected '{status}'"
-                for item in data
-                if item.status != status
-            ]
-
-    def validate_page_size(page_size: int) -> list:
-        if len(data) > page_size:
-            return [
-                f"Page size validation failed. Expected <= {page_size}, got {len(data)}"
-            ]
-        return []
-
-    def validate_order_by(order_by: str) -> list:
-        # Define a mapping of order_by fields to the corresponding value extractors
-        field_extractors = {
-            "customer__name": lambda item: item.customer.name,
-            "title": lambda item: item.title,
-            "mail_class": lambda item: item.mail_class,
-            "alpha_code": lambda item: item.alpha_code,
-        }
-
-        # Check if the provided order_by field is valid
-        if order_by not in field_extractors:
-            return [f"Order by field '{order_by}' is not supported."]
-
-        # Extract values based on the order_by field
-        try:
-            extractor = field_extractors[order_by]
-            values = [extractor(item) for item in data]
-        except AttributeError as e:
-            return [f"Error extracting values for field '{order_by}': {e}"]
-
-        # Validate sorting
-        if values != sorted(values, key=lambda x: x.replace('-', '').replace(' ', '').lower()):
-            return [f"Order by {order_by} failed. Items are not sorted."]
-
-        return []
-
-    if "search" in params:
-        search_validation = validate_search(search_term=params["search"].lower())
-        if search_validation:
-            errors.append(search_validation)
-    if "status" in params:
-        status_validation = validate_status(status=params["status"])
-        if status_validation:
-            errors.append(status_validation)
-    if "page_size" in params:
-        page_size_validation = validate_page_size(page_size=params["page_size"])
-        if page_size_validation:
-            errors.append(page_size_validation)
-    if "order_by" in params:
-        order_by_validation = validate_order_by(order_by=params["order_by"])
-        if order_by_validation:
-            errors.append(order_by_validation)
-
-    return errors
 
 
 class TestTitles:
@@ -184,3 +96,148 @@ class TestTitles:
             TitlesResponse(**response.json()).results, params
         )
         assert errors == [], logger.info(f"Get titles/ failed with params {params}")
+
+    def test_get_titles_pagination(self, api_client: APIClient):
+        endpoint = "titles/"
+        response = api_client.get(endpoint)
+        assert (
+            response.status_code == 200
+        ), f"Initial request failed with status {response.status_code}"
+
+        seen_results = set()
+
+        try:
+            titles_response = TitlesResponse(**response.json())
+        except ValidationError as e:
+            raise AssertionError(f"Response validation failed: {e}")
+
+        next_url = titles_response.next
+
+        while next_url:
+            api_client.base_url = next_url
+            response = api_client.get("")
+            assert (
+                response.status_code == 200
+            ), f"Invalid response status {response.status_code} for URL {next_url}"
+
+            try:
+                titles_response = TitlesResponse(**response.json())
+            except ValidationError as e:
+                raise AssertionError(f"Response validation failed at {next_url}: {e}")
+
+            # Validate results for uniqueness
+            results = titles_response.results
+            current_ids = {item.id for item in results}
+            assert (
+                not current_ids & seen_results
+            ), f"Duplicate results found on page with URL {next_url}"
+            seen_results.update(current_ids)
+
+            # Move to the next page
+            next_url = titles_response.next
+
+        assert next_url is None, "Pagination did not terminate as expected."
+
+    def test_get_titles_page_out_of_bound(self, api_client: APIClient):
+        params = {"page": 10000}
+        endpoint = "titles/"
+        response = api_client.get(endpoint, params=params)
+        assert (
+            response.status_code == 404
+        ), f"Unexpected status code: {response.status_code}. Should be 404."
+
+    @pytest.mark.parametrize(
+        "params",
+        [
+            {"status": "Inactive"},
+            {"status": "Onboarding"},
+            {"status": "Tracking_only"},
+        ],
+    )
+    def test_non_active_status(self, api_client: APIClient, params: dict):
+        endpoint = "titles/"
+        response = api_client.get(endpoint, params=params)
+        assert (
+            response.status_code == 200
+        ), f"Unexpected status code: {response.status_code}"
+
+        try:
+            titles = TitlesResponse(**response.json())
+            assert titles.results == []
+        except (AssertionError, ValidationError) as e:
+            logger.error(f"Unexpected response for title:{e}")
+            raise AssertionError(e)
+
+        errors = validate_json_response_with_params(
+            TitlesResponse(**response.json()).results, params
+        )
+        assert errors == [], f"Get titles/ failed with params {params}"
+
+    def test_get_titles_invalid_status(self, api_client: APIClient):
+        params = {"status": "abcdefghij"}
+        endpoint = "titles/"
+        response = api_client.get(endpoint, params=params)
+        assert (
+            response.status_code == 400
+        ), f"Unexpected status code: {response.status_code}. Should be 400."
+
+    def test_get_titles_notfound_search(self, api_client: APIClient):
+        params = {"search": f"{'abcdefghij' * 10}"}
+        endpoint = "titles/"
+        response = api_client.get(endpoint, params=params)
+        assert (
+            response.status_code == 200
+        ), f"Unexpected status code: {response.status_code}. Should be 200."
+        assert response.json()["results"] == [], f"Results are not empty"
+
+    def test_get_titles_long_search(self, api_client: APIClient):
+        params = {"search": f"{'abcdefghij' * 10000}"}
+        endpoint = "titles/"
+        response = api_client.get(endpoint, params=params)
+        assert (
+            response.status_code == 431
+        ), f"Unexpected status code: {response.status_code}. Should be 431."
+
+    def test_get_title_by_id(self, api_client: APIClient):
+        endpoint = "titles/"
+        response = api_client.get(endpoint)
+        assert (
+            response.status_code == 200
+        ), f"Unexpected status code: {response.status_code}. Should be 200."
+
+        try:
+            titles_response = TitlesResponse(**response.json())
+        except ValidationError as e:
+            raise AssertionError(f"Unexpected response for title:{e}")
+
+        first_title = titles_response.results[0]
+        title_id = first_title.id
+
+        response = api_client.get(f"titles/{title_id}")
+        assert (
+            response.status_code == 200
+        ), f"Unexpected status code: {response.status_code}. Should be 200."
+        try:
+            fetched_title = Title(**response.json())
+        except ValidationError as e:
+            raise AssertionError(f"Unexpected response for title:{e}")
+        assert (
+            first_title == fetched_title
+        ), f"Unexpected title: {first_title} != {fetched_title}"
+
+    def test_get_title_non_existing_id(self, api_client: APIClient):
+        non_existing_id = random.randint(10**9, 10**10 - 1)
+        endpoint = f"titles/{non_existing_id}"
+        response = api_client.get(endpoint)
+        assert (
+            response.status_code == 404
+        ), f"Unexpected status code: {response.status_code}"
+
+    def test_get_title_invalid_id(self, api_client: APIClient):
+        invalid_id = "invalid_id"
+        endpoint = f"titles/{invalid_id}"
+        response = api_client.get(endpoint)
+        assert (
+            response.status_code == 404
+        ), f"Unexpected status code: {response.status_code}"
+
