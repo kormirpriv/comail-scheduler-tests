@@ -20,11 +20,11 @@ on:
         description: 'Run tests for tiltles'
       pool_weeks:
         type: boolean
-        default: true
+        default: false
         description: 'Run tests for pool_weeks'
       reservations:
         type: boolean
-        default: true
+        default: false
         description: 'Run tests for reservations'
 jobs:
   Titles:
@@ -61,3 +61,71 @@ jobs:
       - name: Run Titles' API tests
         run: |
           poetry run pytest -v -s tests/titles_tests/test_titles.py
+  Pool_Weeks:
+    name: Pool_Weeks tests
+    runs-on: self-hosted
+    environment: ${{inputs.environment || 'development'}}
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          pip install poetry
+          poetry install
+      - name: Set config
+        env:
+          ROPC_ADMIN_SPN_PASSWORD: ${{secrets.ROPC_ADMIN_SPN_PASSWORD}}
+          ROPC_ADMIN_SPN_USER_NAME: ${{vars.ROPC_ADMIN_SPN_USER_NAME}}
+          ROPC_USER_SPN_PASSWORD: ${{secrets.ROPC_USER_SPN_PASSWORD}}
+          ROPC_USER_SPN_USER_NAME: ${{vars.ROPC_USER_SPN_USER_NAME}}
+          ROPC_SPN_CLIENT_ID: ${{vars.ROPC_SPN_CLIENT_ID}}
+          ROPC_SPN_URL: ${{vars.ROPC_SPN_URL}}
+          ROPC_SPN_SCOPE: ${{vars.ROPC_SPN_SCOPE}}
+
+          API_BASE_URL: ${{vars.API_BASE_URL}}
+
+        run: |
+          envsubst < env/config_template.yaml > env/config.yaml
+          sync
+          cat env/config.yaml
+      - name: Run Pool Weeks' API tests
+        run: |
+          poetry run pytest -v -s tests/pool_weeks_tests/
+  Reservations:
+    name: Reservations tests
+    runs-on: self-hosted
+    environment: ${{inputs.environment || 'development'}}
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          pip install poetry
+          poetry install
+      - name: Set config
+        env:
+          ROPC_ADMIN_SPN_PASSWORD: ${{secrets.ROPC_ADMIN_SPN_PASSWORD}}
+          ROPC_ADMIN_SPN_USER_NAME: ${{vars.ROPC_ADMIN_SPN_USER_NAME}}
+          ROPC_USER_SPN_PASSWORD: ${{secrets.ROPC_USER_SPN_PASSWORD}}
+          ROPC_USER_SPN_USER_NAME: ${{vars.ROPC_USER_SPN_USER_NAME}}
+          ROPC_SPN_CLIENT_ID: ${{vars.ROPC_SPN_CLIENT_ID}}
+          ROPC_SPN_URL: ${{vars.ROPC_SPN_URL}}
+          ROPC_SPN_SCOPE: ${{vars.ROPC_SPN_SCOPE}}
+
+          API_BASE_URL: ${{vars.API_BASE_URL}}
+
+        run: |
+          envsubst < env/config_template.yaml > env/config.yaml
+          sync
+          cat env/config.yaml
+      - name: Run Pool Weeks' API tests
+        run: |
+          poetry run pytest -v -s tests/reservations_tests/
