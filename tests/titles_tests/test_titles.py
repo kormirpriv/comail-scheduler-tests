@@ -97,6 +97,7 @@ class TestTitles:
         )
         assert errors == [], logger.info(f"Get titles/ failed with params {params}")
 
+    @pytest.mark.test_case_id("15495")
     def test_get_titles_pagination(self, api_client: APIClient):
         endpoint = "titles/"
         response = api_client.get(endpoint)
@@ -138,6 +139,7 @@ class TestTitles:
 
         assert next_url is None, "Pagination did not terminate as expected."
 
+    @pytest.mark.test_case_id("15496")
     def test_get_titles_page_out_of_bound(self, api_client: APIClient):
         params = {"page": 10000}
         endpoint = "titles/"
@@ -154,6 +156,7 @@ class TestTitles:
             {"status": "Tracking_only"},
         ],
     )
+    @pytest.mark.test_case_id("15497")
     def test_non_active_status(self, api_client: APIClient, params: dict):
         endpoint = "titles/"
         response = api_client.get(endpoint, params=params)
@@ -173,6 +176,7 @@ class TestTitles:
         )
         assert errors == [], f"Get titles/ failed with params {params}"
 
+    @pytest.mark.test_case_id("15498")
     def test_get_titles_invalid_status(self, api_client: APIClient):
         params = {"status": "abcdefghij"}
         endpoint = "titles/"
@@ -181,6 +185,7 @@ class TestTitles:
             response.status_code == 400
         ), f"Unexpected status code: {response.status_code}. Should be 400."
 
+    @pytest.mark.test_case_id("15499")
     def test_get_titles_notfound_search(self, api_client: APIClient):
         params = {"search": f"{'abcdefghij' * 10}"}
         endpoint = "titles/"
@@ -190,6 +195,7 @@ class TestTitles:
         ), f"Unexpected status code: {response.status_code}. Should be 200."
         assert response.json()["results"] == [], f"Results are not empty"
 
+    @pytest.mark.test_case_id("15500")
     def test_get_titles_long_search(self, api_client: APIClient):
         params = {"search": f"{'abcdefghij' * 10000}"}
         endpoint = "titles/"
@@ -198,6 +204,7 @@ class TestTitles:
             response.status_code == 431
         ), f"Unexpected status code: {response.status_code}. Should be 431."
 
+    @pytest.mark.test_case_id("15501")
     def test_get_title_by_id(self, api_client: APIClient):
         endpoint = "titles/"
         response = api_client.get(endpoint)
@@ -225,6 +232,7 @@ class TestTitles:
             first_title == fetched_title
         ), f"Unexpected title: {first_title} != {fetched_title}"
 
+    @pytest.mark.test_case_id("15502")
     def test_get_title_non_existing_id(self, api_client: APIClient):
         non_existing_id = random.randint(10**9, 10**10 - 1)
         endpoint = f"titles/{non_existing_id}"
@@ -233,6 +241,7 @@ class TestTitles:
             response.status_code == 404
         ), f"Unexpected status code: {response.status_code}"
 
+    @pytest.mark.test_case_id("15503")
     def test_get_title_invalid_id(self, api_client: APIClient):
         invalid_id = "invalid_id"
         endpoint = f"titles/{invalid_id}"
@@ -241,3 +250,56 @@ class TestTitles:
             response.status_code == 404
         ), f"Unexpected status code: {response.status_code}"
 
+    @pytest.mark.parametrize(
+        "params",
+        [
+            {"fields": "id"},
+            {"fields": "title"},
+            {"fields": "customer"},
+            {"fields": "accessed_by"},
+            {"fields": "status"},
+            {"fields": "created_by"},
+            {"fields": "created_date"},
+            {"fields": "updated_date"},
+            {"fields": "updated_by"},
+            {"fields": "mail_class"},
+            {"fields": "title,id"},
+            {"fields": "customer,title,id"},
+            {
+                "fields": "title,customer,accessed_by,status,created_by,created_date,updated_date,updated_by,mail_class"
+            },
+            {"fields": "origin", "order_by": "origin"},
+            {"fields": "title,id,customer", "order_by": "title"},
+        ],
+    )
+    @pytest.mark.test_case_id("15504")
+    def test_get_titles_shortlist(self, api_client: APIClient, params: dict):
+        endpoint = "titles/shortlist/"
+        response = api_client.get(endpoint, params=params)
+
+        assert (
+            response.status_code == 200
+        ), f"Unexpected status code: {response.status_code}"
+        assert response.json() != [], f"Empty response"
+
+        for title in response.json():
+            fields = params["fields"].split(",")
+            for field in fields:
+                assert field in title
+
+        validate_json_response_with_params(response.json(), params)
+
+    @pytest.mark.parametrize(
+        "params",
+        [{"fields": ""}, {"fields": "field"}],
+    )
+    @pytest.mark.test_case_id("15505")
+    def test_get_titles_shortlist_invalid_field(
+        self, api_client: APIClient, params: dict
+    ):
+        endpoint = "titles/shortlist/"
+        response = api_client.get(endpoint, params=params)
+
+        assert (
+            response.status_code != 200
+        ), f"Unexpected status code: {response.status_code}"  # TODO change it to 400
