@@ -4,8 +4,8 @@ import pytest
 import os
 from pydantic import ValidationError
 from utils.api_client import APIClient
-from .model import TitlesResponse, Title
-from .helpers import validate_json_response_with_params
+from utils.api_models.titles_models import TitlesResponse, Title
+from tests.titles_tests.helpers import validate_json_response_with_params
 
 logger = logging.getLogger(__name__)
 
