@@ -1,17 +1,28 @@
+from pydantic import BaseModel
+
+
 def validate_search(response, search_term: str, fields_to_check) -> list:
     errors = []
+
     for item in response:
+        fields = []
 
-        fields = [
-            getattr(item, field) for field in fields_to_check if hasattr(item, field)
-        ]
-
+        for field in fields_to_check:
+            # For handling nested fields
+            value = item
+            for key in field.split("."):
+                if isinstance(value, BaseModel):
+                    value = getattr(value, key)
+                elif isinstance(value, dict):
+                    value = value.get(key)
+            fields.append(value)
         if not any(
             search_term.lower() in str(field).lower() for field in fields if field
         ):
             errors.append(
                 f"Item {item.id} does not match the search term '{search_term}' in any of the fields"
             )
+
     return errors
 
 

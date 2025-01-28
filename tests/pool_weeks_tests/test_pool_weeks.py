@@ -73,6 +73,8 @@ class TestPoolWeeks:
             {"pool_name": "25THU03"},
             {"pool_type": "FLEX"},
             {"newsstand_week": 3},
+            {"pool_start__range": "2025-02-2,2025-02-10"},
+            {"start_in_home_date__range": "2025-03-22,2025-05-9"},
         ],
     )
     @pytest.mark.test_case_id("15286")

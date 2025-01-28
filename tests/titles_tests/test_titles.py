@@ -74,6 +74,7 @@ class TestTitles:
                 "page_size": 17,
                 "status": "Active",
             },
+            {"search": "MEDIA HORIZONS INC"},
         ],
     )
     @pytest.mark.test_case_id("15472")

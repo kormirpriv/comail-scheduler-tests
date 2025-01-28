@@ -1,12 +1,12 @@
+from datetime import datetime
 from typing import List
-from utils.api_models.pool_weeks_models import PoolWeeksResponse, PoolWeek
+from utils.api_models.pool_weeks_models import PoolWeek
 from tests.helpers import *
 
 
 def validate_json_response_with_params(
     pool_weeks: List[PoolWeek], params: dict
 ) -> list:
-
     errors = []
 
     if "search" in params:
@@ -52,5 +52,41 @@ def validate_json_response_with_params(
         )
         if order_by_validation:
             errors.append(order_by_validation)
+    if "pool_start__range" in params:
+        date_range_filtering_errors = validate_date_range_filtering(
+            pool_weeks=pool_weeks, field="pool_start", params=params
+        )
+        if date_range_filtering_errors:
+            errors.append(date_range_filtering_errors)
+    if "start_in_home_date__range" in params:
+        date_range_filtering_errors = validate_date_range_filtering(
+            pool_weeks=pool_weeks, field="start_in_home_date", params=params
+        )
+        if date_range_filtering_errors:
+            errors.append(date_range_filtering_errors)
 
+    return errors
+
+
+def validate_date_range_filtering(
+    pool_weeks: List[PoolWeek],
+    field: str,
+    params: dict,
+) -> list:
+    errors = []
+
+    start_date = datetime.strptime(
+        list(params.values())[0].split(",")[0], "%Y-%m-%d"
+    ).date()
+    end_date = datetime.strptime(
+        list(params.values())[0].split(",")[1], "%Y-%m-%d"
+    ).date()
+
+    for pool_week in pool_weeks:
+        if field == "pool_start":
+            date = datetime.strptime(pool_week.pool_start, "%Y-%m-%d").date()
+        else:
+            date = datetime.strptime(pool_week.start_in_home_date, "%Y-%m-%d").date()
+        if not start_date <= date <= end_date:
+            errors.append(f"{date} not in the selected range.")
     return errors
