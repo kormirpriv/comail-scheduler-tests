@@ -1,13 +1,12 @@
-from typing import List
 from utils.api_models.titles_models import Title
 from tests.helpers import *
 
 
-def validate_json_response_with_params(data: List[Title], params: dict) -> list:
+def validate_json_response_with_params(data: list[Title], params: dict) -> list[str]:
 
     errors = []
 
-    def validate_status(status: str) -> list:
+    def validate_status(status: str) -> list[str]:
         if status.lower() != "active":
             if data:
                 return [f"Returned result for non-active status "]
@@ -31,17 +30,17 @@ def validate_json_response_with_params(data: List[Title], params: dict) -> list:
             ],
         )
         if search_validation:
-            errors.append(search_validation)
+            errors.extend(search_validation)
     if "status" in params:
         status_validation = validate_status(status=params["status"])
         if status_validation:
-            errors.append(status_validation)
+            errors.extend(status_validation)
     if "page_size" in params:
         page_size_validation = validate_page_size(
             response=data, page_size=params["page_size"]
         )
         if page_size_validation:
-            errors.append(page_size_validation)
+            errors.extend(page_size_validation)
     if "order_by" in params:
         order_by_validation = validate_order_by(
             response=data,
@@ -54,6 +53,6 @@ def validate_json_response_with_params(data: List[Title], params: dict) -> list:
             },
         )
         if order_by_validation:
-            errors.append(order_by_validation)
+            errors.extend(order_by_validation)
 
     return errors

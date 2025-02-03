@@ -3,6 +3,8 @@ import random
 import pytest
 import os
 from pydantic import ValidationError
+
+from tests.helpers import validate_pagination
 from utils.api_client import APIClient
 from utils.api_models.titles_models import TitlesResponse, Title
 from tests.titles_tests.helpers import validate_json_response_with_params
@@ -101,44 +103,10 @@ class TestTitles:
     @pytest.mark.test_case_id("15495")
     def test_get_titles_pagination(self, api_client: APIClient):
         endpoint = "titles/"
-        response = api_client.get(endpoint)
-        assert (
-            response.status_code == 200
-        ), f"Initial request failed with status {response.status_code}"
-
-        seen_results = set()
-
-        try:
-            titles_response = TitlesResponse(**response.json())
-        except ValidationError as e:
-            raise AssertionError(f"Response validation failed: {e}")
-
-        next_url = titles_response.next
-
-        while next_url:
-            api_client.base_url = next_url
-            response = api_client.get("")
-            assert (
-                response.status_code == 200
-            ), f"Invalid response status {response.status_code} for URL {next_url}"
-
-            try:
-                titles_response = TitlesResponse(**response.json())
-            except ValidationError as e:
-                raise AssertionError(f"Response validation failed at {next_url}: {e}")
-
-            # Validate results for uniqueness
-            results = titles_response.results
-            current_ids = {item.id for item in results}
-            assert (
-                not current_ids & seen_results
-            ), f"Duplicate results found on page with URL {next_url}"
-            seen_results.update(current_ids)
-
-            # Move to the next page
-            next_url = titles_response.next
-
-        assert next_url is None, "Pagination did not terminate as expected."
+        errors = validate_pagination(
+            api_client, endpoint=endpoint, response_model=TitlesResponse
+        )
+        assert not errors, f"Errors encountered in pagination: {errors}"
 
     @pytest.mark.test_case_id("15496")
     def test_get_titles_page_out_of_bound(self, api_client: APIClient):
@@ -206,32 +174,21 @@ class TestTitles:
         ), f"Unexpected status code: {response.status_code}. Should be 431."
 
     @pytest.mark.test_case_id("15501")
-    def test_get_title_by_id(self, api_client: APIClient):
+    def test_get_title_by_id(self, api_client: APIClient, titles: list[TitlesResponse]):
         endpoint = "titles/"
-        response = api_client.get(endpoint)
-        assert (
-            response.status_code == 200
-        ), f"Unexpected status code: {response.status_code}. Should be 200."
-
-        try:
-            titles_response = TitlesResponse(**response.json())
-        except ValidationError as e:
-            raise AssertionError(f"Unexpected response for title:{e}")
-
-        first_title = titles_response.results[0]
-        title_id = first_title.id
-
-        response = api_client.get(f"titles/{title_id}")
+        title = random.choice(titles)
+        response = api_client.get(f"{endpoint}/{title.id}")
         assert (
             response.status_code == 200
         ), f"Unexpected status code: {response.status_code}. Should be 200."
         try:
             fetched_title = Title(**response.json())
-        except ValidationError as e:
-            raise AssertionError(f"Unexpected response for title:{e}")
+        except (AssertionError, ValidationError) as e:
+            logger.error(f"Unexpected response for get 'titles/id':{e}")
+            raise AssertionError(e)
         assert (
-            first_title == fetched_title
-        ), f"Unexpected title: {first_title} != {fetched_title}"
+            title == fetched_title
+        ), f"Fetched title is different from the expected one."
 
     @pytest.mark.test_case_id("15502")
     def test_get_title_non_existing_id(self, api_client: APIClient):

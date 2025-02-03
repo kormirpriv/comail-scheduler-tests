@@ -24,22 +24,6 @@ reservation_data = reservation_data_factory()
 
 
 @pytest.fixture()
-def pool_weeks(api_client: APIClient) -> list[PoolWeek]:
-    response = api_client.get(endpoint="pool-weeks/")
-    response.raise_for_status()
-    pool_weeks = PoolWeeksResponse(**response.json()).results
-    return pool_weeks
-
-
-@pytest.fixture()
-def titles(api_client: APIClient) -> list[Title]:
-    response = api_client.get(endpoint="titles/")
-    response.raise_for_status()
-    titles = TitlesResponse(**response.json()).results
-    return titles
-
-
-@pytest.fixture()
 def reservation(
     api_client: APIClient, pool_weeks: list[PoolWeek], titles: list[Title]
 ) -> Reservation:
@@ -103,7 +87,9 @@ class TestReservations:
         if response.status_code in [200, 201]:
             api_client.delete(endpoint=f"reservation/{response.json()['id']}")
             logger.warning(f"Removed reservation id: {response.json()['id']}")
-        assert response.status_code == 400, f"Unexpected response status code: {response.text}"
+        assert (
+            response.status_code == 400
+        ), f"Unexpected response status code: {response.text}"
 
     @pytest.mark.test_case_id("15292")
     def test_get_reservation_list(self, api_client: APIClient):

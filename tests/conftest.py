@@ -5,6 +5,8 @@ import requests
 import os
 import yaml
 from requests import RequestException
+from utils.api_models.pool_weeks_models import PoolWeek, PoolWeeksResponse
+from utils.api_models.titles_models import Title, TitlesResponse
 
 from utils.api_client import APIClient
 
@@ -58,3 +60,19 @@ def auth_token_user(configuration: dict) -> str:
 @pytest.fixture
 def api_client(configuration: dict, auth_token_user: str) -> APIClient:
     return APIClient(base_url=configuration["api"]["url"], token=auth_token_user)
+
+
+@pytest.fixture()
+def pool_weeks(api_client: APIClient) -> list[PoolWeek]:
+    response = api_client.get(endpoint="pool-weeks/")
+    response.raise_for_status()
+    pool_weeks = PoolWeeksResponse(**response.json()).results
+    return pool_weeks
+
+
+@pytest.fixture()
+def titles(api_client: APIClient) -> list[Title]:
+    response = api_client.get(endpoint="titles/")
+    response.raise_for_status()
+    titles = TitlesResponse(**response.json()).results
+    return titles

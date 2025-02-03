@@ -1,12 +1,11 @@
 from datetime import datetime
-from typing import List
 from utils.api_models.pool_weeks_models import PoolWeek
 from tests.helpers import *
 
 
 def validate_json_response_with_params(
-    pool_weeks: List[PoolWeek], params: dict
-) -> list:
+    pool_weeks: list[PoolWeek], params: dict[str, str | int]
+) -> list[str]:
     errors = []
 
     if "search" in params:
@@ -24,7 +23,7 @@ def validate_json_response_with_params(
             ],
         )
         if search_validation:
-            errors.append(search_validation)
+            errors.extend(search_validation)
     if any(field in params for field in ["pool_name", "newsstand_week", "pool_type"]):
         status_validation = validate_field(
             response=pool_weeks,
@@ -32,13 +31,13 @@ def validate_json_response_with_params(
             fields_to_check=["pool_name", "newsstand_week", "pool_type"],
         )
         if status_validation:
-            errors.append(status_validation)
+            errors.extend(status_validation)
     if "page_size" in params:
         page_size_validation = validate_page_size(
             response=pool_weeks, page_size=params["page_size"]
         )
         if page_size_validation:
-            errors.append(page_size_validation)
+            errors.extend(page_size_validation)
     if "order_by" in params:
         order_by_validation = validate_order_by(
             response=pool_weeks,
@@ -51,28 +50,56 @@ def validate_json_response_with_params(
             },
         )
         if order_by_validation:
-            errors.append(order_by_validation)
+            errors.extend(order_by_validation)
     if "pool_start__range" in params:
         date_range_filtering_errors = validate_date_range_filtering(
             pool_weeks=pool_weeks, field="pool_start", params=params
         )
         if date_range_filtering_errors:
-            errors.append(date_range_filtering_errors)
+            errors.extend(date_range_filtering_errors)
     if "start_in_home_date__range" in params:
         date_range_filtering_errors = validate_date_range_filtering(
             pool_weeks=pool_weeks, field="start_in_home_date", params=params
         )
         if date_range_filtering_errors:
-            errors.append(date_range_filtering_errors)
+            errors.extend(date_range_filtering_errors)
+    if "pool_start__month" or "pool_start__year" in params:
+        date_filtering_errors = validate_date_filtering(
+            pool_weeks=pool_weeks,
+            year=params["pool_start__year"] if "pool_start__year" in params else None,
+            month=(
+                params["pool_start__month"] if "pool_start__month" in params else None
+            ),
+            field="pool_start",
+        )
+        if date_filtering_errors:
+            errors.extend(date_filtering_errors)
+    if "start_in_home_date__month" or "start_in_home_date__year" in params:
+        date_filtering_errors = validate_date_filtering(
+            pool_weeks=pool_weeks,
+            year=(
+                params["start_in_home_date__year"]
+                if "start_in_home_date__year" in params
+                else None
+            ),
+            month=(
+                params["start_in_home_date__month"]
+                if "start_in_home_date__month" in params
+                else None
+            ),
+            field="start_in_home_date",
+        )
+        if date_filtering_errors:
+            errors.extend(date_filtering_errors)
 
     return errors
 
 
 def validate_date_range_filtering(
-    pool_weeks: List[PoolWeek],
+    pool_weeks: list[PoolWeek],
     field: str,
     params: dict,
-) -> list:
+) -> list[str]:
     errors = []
 
     start_date = datetime.strptime(
@@ -88,5 +115,22 @@ def validate_date_range_filtering(
         else:
             date = datetime.strptime(pool_week.start_in_home_date, "%Y-%m-%d").date()
         if not start_date <= date <= end_date:
-            errors.append(f"{date} not in the selected range.")
+            errors.extend(f"{date} not in the selected range.")
+    return errors
+
+
+def validate_date_filtering(
+    pool_weeks: list[PoolWeek], year: int | None, month: int | None, field: str
+) -> list[str]:
+    errors = []
+    for pool_week in pool_weeks:
+        if field == "pool_start":
+            date = datetime.strptime(pool_week.pool_start, "%Y-%m-%d")
+        else:
+            date = datetime.strptime(pool_week.start_in_home_date, "%Y-%m-%d")
+
+        if year and date.year != year:
+            errors.extend(f"{date} not in the selected range.")
+        if month and date.month != month:
+            errors.extend(f"{date} not in the selected range.")
     return errors

@@ -1,7 +1,11 @@
-from pydantic import BaseModel
+from typing import Type, Set, TypeVar
+from pydantic import BaseModel, ValidationError
+from utils.api_client import APIClient  # Assuming APIClient is defined elsewhere
+
+T = TypeVar("T", bound=BaseModel)
 
 
-def validate_search(response, search_term: str, fields_to_check) -> list:
+def validate_search(response, search_term: str, fields_to_check) -> list[str]:
     errors = []
 
     for item in response:
@@ -19,14 +23,14 @@ def validate_search(response, search_term: str, fields_to_check) -> list:
         if not any(
             search_term.lower() in str(field).lower() for field in fields if field
         ):
-            errors.append(
+            errors.extend(
                 f"Item {item.id} does not match the search term '{search_term}' in any of the fields"
             )
 
     return errors
 
 
-def validate_field(response, query_params, fields_to_check) -> list:
+def validate_field(response, query_params, fields_to_check) -> list[str]:
     valid_fields = {field for field in query_params.keys() if field in fields_to_check}
 
     for item in response:
@@ -44,7 +48,7 @@ def validate_field(response, query_params, fields_to_check) -> list:
     return []
 
 
-def validate_page_size(response, page_size: int) -> list:
+def validate_page_size(response, page_size: int) -> list[str]:
     if len(response) > page_size:
         return [
             f"Page size validation failed. Expected <= {page_size}, got {len(response)}"
@@ -52,7 +56,7 @@ def validate_page_size(response, page_size: int) -> list:
     return []
 
 
-def validate_order_by(response, order_by: str, field_extractors) -> list:
+def validate_order_by(response, order_by: str, field_extractors) -> list[str]:
     # Check if the provided order_by field is valid
     if order_by not in field_extractors:
         return [f"Order by field '{order_by}' is not supported."]
@@ -71,3 +75,36 @@ def validate_order_by(response, order_by: str, field_extractors) -> list:
         return [f"Order by {order_by} failed. Items are not sorted."]
 
     return []
+
+
+def validate_pagination(
+    api_client: APIClient, endpoint: str, response_model: Type[T]
+) -> list[str]:
+    errors: list[str] = []
+    seen_ids: Set[str] = set()
+    next_url = endpoint
+
+    while next_url:
+
+        response = api_client.get(next_url if next_url == endpoint else "")
+        if response.status_code != 200:
+            errors.extend(
+                f"Request to {next_url} failed with status {response.status_code}"
+            )
+            break
+
+        try:
+            response_data = response_model(**response.json())
+        except ValidationError as e:
+            errors.extend(f"Response validation failed at {next_url}: {e}")
+            break
+
+        current_ids = {item.id for item in response_data.results}
+        if current_ids & seen_ids:
+            errors.extend(f"Duplicate results found on page with URL {next_url}")
+        seen_ids.update(current_ids)
+
+        next_url = response_data.next
+        api_client.base_url = next_url
+
+    return errors

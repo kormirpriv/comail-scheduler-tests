@@ -1,10 +1,14 @@
 import logging
+import random
+import time
+
 import pytest
 import os
 from pydantic import ValidationError
 from utils.api_client import APIClient
-from utils.api_models.pool_weeks_models import PoolWeeksResponse
+from utils.api_models.pool_weeks_models import PoolWeeksResponse, PoolWeek
 from tests.pool_weeks_tests.helpers import validate_json_response_with_params
+from tests.helpers import validate_pagination
 
 logger = logging.getLogger(__name__)
 
@@ -75,6 +79,16 @@ class TestPoolWeeks:
             {"newsstand_week": 3},
             {"pool_start__range": "2025-02-2,2025-02-10"},
             {"start_in_home_date__range": "2025-03-22,2025-05-9"},
+            {"pool_start__month": 4},
+            {"start_in_home_date__month": 5},
+            {"pool_start__year": 2025},
+            {"start_in_home_date__year": 2025},
+            {"page_size": 30},
+            {
+                "pool_start__range": "2025-02-2,2025-02-10",
+                "order_by": "newsstand_week",
+                "search": "MXD",
+            },
         ],
     )
     @pytest.mark.test_case_id("15286")
@@ -99,3 +113,66 @@ class TestPoolWeeks:
             PoolWeeksResponse(**response.json()).results, params
         )
         assert errors == [], logger.info(f"Get titles/ failed with params {params}")
+
+    @pytest.mark.test_case_id("15287")
+    def test_pool_weeks_pagination(self, api_client: APIClient):
+        errors = validate_pagination(
+            api_client, endpoint="pool-weeks/", response_model=PoolWeeksResponse
+        )
+        assert not errors, f"Errors encountered in pagination: {errors}"
+
+    @pytest.mark.test_case_id("15557")
+    def test_get_pool_weeks_notfound_search(self, api_client: APIClient):
+        params = {"search": f"{'abcdefghij' * 10}"}
+        endpoint = "pool-weeks/"
+        response = api_client.get(endpoint, params=params)
+        assert (
+            response.status_code == 200
+        ), f"Unexpected status code: {response.status_code}. Should be 200."
+        assert response.json()["results"] == [], f"Results are not empty"
+
+    @pytest.mark.test_case_id("15558")
+    def test_get_pool_weeks_long_search(self, api_client: APIClient):
+        params = {"search": f"{'abcdefghij' * 10000}"}
+        endpoint = "pool_weeks/"
+        response = api_client.get(endpoint, params=params)
+        assert (
+            response.status_code == 431
+        ), f"Unexpected status code: {response.status_code}. Should be 431."
+
+    @pytest.mark.test_case_id("15559")
+    def test_get_pool_week_by_id(
+        self, api_client: APIClient, pool_weeks: list[PoolWeek]
+    ):
+        endpoint = "pool-weeks/"
+        pool_week = random.choice(pool_weeks)
+        response = api_client.get(f"{endpoint}/{pool_week.id}")
+        assert (
+            response.status_code == 200
+        ), f"Unexpected status code: {response.status_code}. Should be 200."
+        try:
+            fetched_pool_week = PoolWeek(**response.json())
+        except (AssertionError, ValidationError) as e:
+            logger.error(f"Unexpected response for get 'pool-weeks/id':{e}")
+            raise AssertionError(e)
+        assert (
+            pool_week == fetched_pool_week
+        ), f"The fetched pool week is different from the expected one."
+
+    @pytest.mark.test_case_id("15560")
+    def test_get_pool_week_non_existing_id(self, api_client: APIClient):
+        non_existing_id = random.randint(10**9, 10**10 - 1)
+        endpoint = f"pool-weeks/{non_existing_id}"
+        response = api_client.get(endpoint)
+        assert (
+            response.status_code == 404
+        ), f"Unexpected status code: {response.status_code}"
+
+    @pytest.mark.test_case_id("15561")
+    def test_get_pool_weeks_invalid_id(self, api_client: APIClient):
+        invalid_id = "invalid_id"
+        endpoint = f"pool-weeks/{invalid_id}"
+        response = api_client.get(endpoint)
+        assert (
+            response.status_code == 404
+        ), f"Unexpected status code: {response.status_code}"
