@@ -1,5 +1,11 @@
 import copy
+import csv
 import logging
+import os
+from io import StringIO, BytesIO
+import random
+
+import pandas as pd
 
 import pytest
 from pydantic import ValidationError
@@ -7,6 +13,7 @@ from pydantic import ValidationError
 from tests.reservations_tests.helper import (
     validate_json_response_with_params,
     reservation_data_factory,
+    export_file_column_names,
 )
 from utils.api_client import APIClient
 from utils.api_models.pool_weeks_models import PoolWeek, PoolWeeksResponse
@@ -15,6 +22,7 @@ from utils.api_models.reservations_models import (
     Reservation,
     ReservationShort,
     ReservationStatus,
+    ReservationFile,
 )
 from utils.api_models.titles_models import Title, TitlesResponse
 
@@ -42,6 +50,14 @@ def reservation(
         api_client.delete(endpoint=f"reservations/{response.json()['id']}")
         response.raise_for_status()
         logger.info(f"Removed reservation id: {response.json()['id']}")
+
+
+@pytest.fixture()
+def reservation_list(api_client: APIClient) -> list[Reservation]:
+    response = api_client.get(endpoint="reservations/")
+    response.raise_for_status()
+    reservations = ReservationResponse(**response.json()).results
+    return reservations
 
 
 class TestReservations:
@@ -173,3 +189,90 @@ class TestReservations:
             assert (
                 not reservations_with_error
             ), f"Response contains reservations with unexpected status: {reservations_with_error}"
+
+    @pytest.mark.test_case_id("15298")
+    def test_export_reservations_to_csv(self, api_client: APIClient):
+        response = api_client.get("reservations/export/")
+
+        assert (
+            response.status_code == 200
+        ), f"Unexpected status code: {response.status_code}, text: {response.text}"
+        assert (
+            response.headers["Content-Type"] == "text/csv"
+        ), f"Unexpected content type: {response.headers['Content-Type']}"
+        response_data = csv.reader(StringIO(response.text))
+        response_data_column_names = list(response_data)[0]
+
+        assert (
+            export_file_column_names == response_data_column_names
+        ), f"Column names do not match: {response_data_column_names}"
+        assert response_data.line_num > 1, f"File is empty."
+
+    @pytest.mark.test_case_id("15612")
+    def test_export_reservations_to_xlsx(self, api_client: APIClient):
+        response = api_client.get(
+            "reservations/export/", params={"output_format": "xlsx"}
+        )
+        assert (
+            response.status_code == 200
+        ), f"Unexpected status code: {response.status_code}"
+        assert (
+            response.headers["Content-Type"]
+            == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        ), f"Unexpected content type: {response.headers['Content-Type']}"
+
+        df = pd.read_excel(BytesIO(response.content))
+        assert (
+            list(df.columns) == export_file_column_names
+        ), f"Unexpected columns: {df.columns}"
+        assert len(df) > 1, f"File is empty."
+
+    @pytest.mark.test_case_id("15613")
+    def test_get_reservations_files(self, api_client: APIClient):
+        response = api_client.get("reservations/files/")
+        assert (
+            response.status_code == 200
+        ), f"Unexpected status code: {response.status_code}"
+
+        try:
+            reservations = [ReservationFile(**item) for item in response.json()]
+        except ValidationError as e:
+            logger.error(f"Unexpected response for reservations:{e}")
+            raise AssertionError(e)
+
+    @pytest.mark.test_case_id("15614")
+    def test_get_reservation_by_id(
+        self, api_client: APIClient, reservation_list: list[Reservation]
+    ):
+        endpoint = "reservations/"
+        reservation_ = random.choice(reservation_list)
+        response = api_client.get(f"{endpoint}/{reservation_.id}")
+        assert (
+            response.status_code == 200
+        ), f"Unexpected status code: {response.status_code}. Should be 200."
+        try:
+            fetched_reservation = Reservation(**response.json())
+        except (AssertionError, ValidationError) as e:
+            logger.error(f"Unexpected response for get 'reservations/id':{e}")
+            raise AssertionError(e)
+        assert (
+            reservation_ == fetched_reservation
+        ), f"The fetched reservation is different from the expected one."
+
+    @pytest.mark.test_case_id("15615")
+    def test_get_reservation_non_existing_id(self, api_client: APIClient):
+        non_existing_id = random.randint(10**9, 10**10 - 1)
+        endpoint = f"reservations/{non_existing_id}"
+        response = api_client.get(endpoint)
+        assert (
+            response.status_code == 404
+        ), f"Unexpected status code: {response.status_code}"
+
+    @pytest.mark.test_case_id("15616")
+    def test_get_reservation_invalid_id(self, api_client: APIClient):
+        invalid_id = "invalid_id"
+        endpoint = f"reservation/{invalid_id}"
+        response = api_client.get(endpoint)
+        assert (
+            response.status_code == 404
+        ), f"Unexpected status code: {response.status_code}"

@@ -63,3 +63,16 @@ class ReservationResponse(BaseModel):
     next: str | None
     previous: str | None
     results: List[Reservation]
+
+
+class ReservationFile(BaseModel):
+    id: int
+    filename: str
+    local_file_path: str
+    created_by: str
+    created_date: str
+    updated_by: str
+    updated_date: str
+    path: str
+    type: str
+    reservation: int

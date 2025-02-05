@@ -9,6 +9,32 @@ from tests.helpers import (
 from utils.api_models.reservations_models import Reservation, ReservationStatus
 
 
+export_file_column_names = [
+    "Pool Name",
+    "Status",
+    "Pool Start Date",
+    "In Home Start Date",
+    "Files Due Date",
+    "Print Product Due Date",
+    "Reservation #",
+    "Client Name",
+    "Title Name",
+    "Client Job #",
+    "Co-Mail Alpha Code",
+    "Mail Class",
+    "Version",
+    "Event/Issue Name",
+    "Poly",
+    "Quantity",
+    "Thickness (in)",
+    "Height (in)",
+    "Width (in)",
+    "Weight (lbs)",
+    "Client's Account Manager",
+    "Date Modified",
+]
+
+
 def validate_json_response_with_params(
     reservations: list[Reservation], params: dict
 ) -> list[str]:
