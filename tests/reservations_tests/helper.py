@@ -110,7 +110,7 @@ def reservation_data_factory() -> dict:
         "height": faker.pyfloat(left_digits=3, right_digits=2, positive=True),
         "width": faker.pyfloat(left_digits=3, right_digits=2, positive=True),
         "weight": faker.pyfloat(left_digits=3, right_digits=2, positive=True),
-        "status": ReservationStatus.APPROVED,
+        "status": ReservationStatus.PENDING.value,
         "poly": "None",
         "client_account_manager": faker.word(),
         "title": None,

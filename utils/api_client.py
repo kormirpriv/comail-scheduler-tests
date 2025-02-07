@@ -1,4 +1,5 @@
 import requests
+from urllib3.util import url
 
 
 class APIClient:
@@ -30,4 +31,9 @@ class APIClient:
 
     def head(self, next_url):
         response = requests.head(next_url, headers=self.headers)
+        return response
+
+    def patch(self, endpoint, data=None, json=None):
+        url = f"{self.base_url}{endpoint}"
+        response = requests.patch(url, headers=self.headers, data=data, json=json)
         return response

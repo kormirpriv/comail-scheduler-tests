@@ -276,3 +276,175 @@ class TestReservations:
         assert (
             response.status_code == 404
         ), f"Unexpected status code: {response.status_code}"
+
+    @pytest.mark.test_case_id("15302")
+    def test_create_reservation_invalid_title(
+        self, api_client: APIClient, pool_weeks: list[PoolWeek], titles: list[Title]
+    ):
+        titles_ids = {title.id for title in titles}
+        while (random_title_id := random.randint(1000, 99999999)) in titles_ids:
+            logger.info("Regenerating new random title id.")
+
+        data = copy.deepcopy(reservation_data)
+        data["title"] = random_title_id
+        data["pool_week"] = pool_weeks[0].id
+        response = api_client.post(endpoint="reservations/", json=data)
+        assert (
+            response.status_code == 400
+        ), f"Unexpected status code: {response.status_code}, text: {response.text}"
+
+    @pytest.mark.test_case_id("15301")
+    def test_create_reservation_invalid_pool_week(
+        self, api_client: APIClient, pool_weeks: list[PoolWeek], titles: list[Title]
+    ):
+        pool_weeks_ids = {pool_week.id for pool_week in pool_weeks}
+        while (random_pool_week_id := random.randint(1000, 99999999)) in pool_weeks_ids:
+            logger.info("Regenerating new random pool week id.")
+
+        data = copy.deepcopy(reservation_data)
+        data["title"] = titles[0].id
+        data["pool_week"] = random_pool_week_id
+        response = api_client.post(endpoint="reservations/", json=data)
+        assert (
+            response.status_code == 400
+        ), f"Unexpected status code: {response.status_code}, text: {response.text}"
+
+    @pytest.mark.test_case_id("15306")
+    def test_cancel_pending_reservation_by_user(
+        self,
+        api_client: APIClient,
+        reservation_list: list[Reservation],
+        reservation: Reservation,
+    ):
+
+        response = api_client.patch(
+            endpoint=f"reservations/{reservation.id}/",
+            data={"status": ReservationStatus.CANCELED.value},
+        )
+
+        assert (
+            response.status_code == 200
+        ), f"Unexpected status code: {response.status_code}, text: {response.text}"
+
+        assert (
+            response.json()["status"] == ReservationStatus.CANCELED.value
+        ), f"Status is {response.json()['status']} instead of {ReservationStatus.CANCELED.value}"
+        response = api_client.get(f"reservations/{reservation.id}")
+        assert (
+            response.json()["status"] == ReservationStatus.CANCELED.value
+        ), f"Status is {response.json()['status']} instead of {ReservationStatus.CANCELED.value}"
+
+    @pytest.mark.parametrize(
+        "initial_status",
+        [
+            ReservationStatus.APPROVED.value,
+            ReservationStatus.COMPLETED.value,
+            ReservationStatus.CANCELED.value,
+            ReservationStatus.NEW.value,
+            ReservationStatus.PENDING.value,
+        ],
+    )
+    @pytest.mark.test_case_id("15303")
+    def test_change_reservation_status_by_user(
+        self,
+        api_client: APIClient,
+        reservation: Reservation,
+        initial_status: ReservationStatus,
+        admin_api_client: APIClient,
+    ):
+
+        admin_api_client.patch(
+            endpoint=f"reservations/{reservation.id}/",
+            data={"status": initial_status},
+        )
+
+        for status in ReservationStatus:
+            if (
+                not (
+                    initial_status == ReservationStatus.PENDING.value
+                    and status == ReservationStatus.CANCELED.value
+                )
+                and (status != initial_status)
+                and (status != ReservationStatus.CANCELED.value)
+            ):
+                reservation.status = status
+                data = reservation.model_dump()
+                response = api_client.put(
+                    endpoint=f"reservations/{reservation.id}/",
+                    data=data,
+                )
+
+                assert (
+                    response.status_code == 200
+                ), f"Unexpected status code: {response.status_code}, text: {response.text}"
+
+                assert (
+                    response.json()["status"] == initial_status
+                ), f"Status is {response.json()['status']} instead of {initial_status}"
+
+    @pytest.mark.parametrize(
+        "on_status",
+        [
+            ReservationStatus.APPROVED.value,
+            ReservationStatus.NEW.value,
+            ReservationStatus.PENDING.value,
+        ],
+    )
+    @pytest.mark.test_case_id("15305")
+    def test_change_reservation_details_by_user(
+        self,
+        api_client: APIClient,
+        admin_api_client: APIClient,
+        reservation: Reservation,
+        on_status: ReservationStatus,
+    ):
+
+        admin_api_client.patch(
+            endpoint=f"reservations/{reservation.id}/",
+            data={"status": on_status},
+        )
+        data = reservation_data_factory()
+        data["title"] = reservation.title
+        data["pool_week"] = reservation.pool_week
+
+        response = api_client.put(endpoint=f"reservations/{reservation.id}/", data=data)
+
+        assert (
+            response.status_code == 200
+        ), f"Unexpected status code: {response.status_code}, text: {response.text}"
+        try:
+            response_data = ReservationShort(**response.json())
+        except ValidationError as e:
+            logger.error(f"Unexpected response for get 'reservations/id':{e}")
+            raise AssertionError(e)
+
+        assert response_data.version == data.get(
+            "version"
+        ), f"Version {response_data.version} is different from the expected version: {data.get('version')}"
+        assert response_data.poly == data.get(
+            "poly"
+        ), f"Poly {response_data.poly} is different from the expected poly: {data.get('poly')}"
+        assert response_data.event_name == data.get(
+            "event_name"
+        ), f" Event name {response_data.event_name} is different from the expected event name: {data.get('event_name')}"
+        assert response_data.client_job_identifier == data.get(
+            "client_job_identifier"
+        ), f" Client job identifier {response_data.client_job_identifier} is different from the expected client job identifier: {data.get('client_job_identifier')}"
+        assert response_data.quantity == data.get(
+            "quantity"
+        ), f"Quantity {response_data.quantity} is different from the expected quantity: {data.get('quantity')}"
+        assert response_data.thickness == data.get(
+            "thickness"
+        ), f"Thickness {response_data.thickness} is different from the expected thickness: {data.get('thickness')}"
+        assert response_data.height == data.get(
+            "height"
+        ), f"Height {response_data.height} is different from the expected height: {data.get('height')}"
+        assert response_data.width == data.get(
+            "width"
+        ), f"Width {response_data.width} is different from the expected width: {data.get('width')}"
+        assert response_data.weight == data.get(
+            "weight"
+        ), f"Weight {response_data.weight} is different from the expected weight: {data.get('weight')}"
+        assert response_data.client_account_manager == data.get(
+            "client_account_manager"
+        ), f" Client account manager {response_data.client_account_manager} is different from the expected client account manager: {data.get('client_account_manager')}"
