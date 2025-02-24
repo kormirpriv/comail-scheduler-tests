@@ -11,6 +11,7 @@ from utils.api_models.reservations_models import Reservation, ReservationStatus
 
 export_file_column_names = [
     "Pool Name",
+    "Origin",
     "Status",
     "Pool Start Date",
     "In Home Start Date",

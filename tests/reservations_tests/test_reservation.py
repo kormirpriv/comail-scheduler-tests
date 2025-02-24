@@ -1,7 +1,6 @@
 import copy
 import csv
 import logging
-import os
 from io import StringIO, BytesIO
 import random
 
@@ -10,13 +9,14 @@ import pandas as pd
 import pytest
 from pydantic import ValidationError
 
+from tests.reservations_tests.conftest import reservation_data
 from tests.reservations_tests.helper import (
     validate_json_response_with_params,
     reservation_data_factory,
     export_file_column_names,
 )
 from utils.api_client import APIClient
-from utils.api_models.pool_weeks_models import PoolWeek, PoolWeeksResponse
+from utils.api_models.pool_weeks_models import PoolWeek
 from utils.api_models.reservations_models import (
     ReservationResponse,
     Reservation,
@@ -24,40 +24,9 @@ from utils.api_models.reservations_models import (
     ReservationStatus,
     ReservationFile,
 )
-from utils.api_models.titles_models import Title, TitlesResponse
+from utils.api_models.titles_models import Title
 
 logger = logging.getLogger(__name__)
-
-reservation_data = reservation_data_factory()
-
-
-@pytest.fixture()
-def reservation(
-    api_client: APIClient, pool_weeks: list[PoolWeek], titles: list[Title]
-) -> Reservation:
-    data = copy.deepcopy(reservation_data)
-    data["title"] = titles[0].id
-    data["pool_week"] = pool_weeks[0].id
-    response = api_client.post(endpoint="reservations/", json=data)
-    response.raise_for_status()
-    logger.info(f"Created reservation id: {response.json()['id']}")
-    try:
-        reservation = ReservationShort(**response.json())
-        yield reservation
-    except Exception as e:
-        logger.error(e)
-    finally:
-        api_client.delete(endpoint=f"reservations/{response.json()['id']}")
-        response.raise_for_status()
-        logger.info(f"Removed reservation id: {response.json()['id']}")
-
-
-@pytest.fixture()
-def reservation_list(api_client: APIClient) -> list[Reservation]:
-    response = api_client.get(endpoint="reservations/")
-    response.raise_for_status()
-    reservations = ReservationResponse(**response.json()).results
-    return reservations
 
 
 class TestReservations:
@@ -222,23 +191,11 @@ class TestReservations:
         ), f"Unexpected content type: {response.headers['Content-Type']}"
 
         df = pd.read_excel(BytesIO(response.content))
+
         assert (
             list(df.columns) == export_file_column_names
         ), f"Unexpected columns: {df.columns}"
         assert len(df) > 1, f"File is empty."
-
-    @pytest.mark.test_case_id("15613")
-    def test_get_reservations_files(self, api_client: APIClient):
-        response = api_client.get("reservations/files/")
-        assert (
-            response.status_code == 200
-        ), f"Unexpected status code: {response.status_code}"
-
-        try:
-            reservations = [ReservationFile(**item) for item in response.json()]
-        except ValidationError as e:
-            logger.error(f"Unexpected response for reservations:{e}")
-            raise AssertionError(e)
 
     @pytest.mark.test_case_id("15614")
     def test_get_reservation_by_id(

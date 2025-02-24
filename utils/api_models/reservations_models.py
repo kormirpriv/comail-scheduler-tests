@@ -76,3 +76,13 @@ class ReservationFile(BaseModel):
     path: str
     type: str
     reservation: int
+
+
+class ReservationNote(BaseModel):
+    id: int
+    created_by: str
+    created_date: str
+    updated_by: str
+    updated_date: str
+    note: str
+    reservation: int

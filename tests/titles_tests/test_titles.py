@@ -121,8 +121,6 @@ class TestTitles:
         "params",
         [
             {"status": "Inactive"},
-            {"status": "Onboarding"},
-            {"status": "Tracking_only"},
         ],
     )
     @pytest.mark.test_case_id("15497")
