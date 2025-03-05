@@ -20,6 +20,7 @@ def validate_json_response_with_params(
                 "product_due",
                 "pool_start",
                 "start_date",
+                "start_in_home_date",
             ],
         )
         if search_validation:
