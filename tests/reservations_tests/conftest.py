@@ -18,7 +18,6 @@ from utils.api_models.reservations_models import (
 )
 from utils.api_models.titles_models import Title
 
-
 logger = logging.getLogger(__name__)
 
 reservation_data = reservation_data_factory()
@@ -26,10 +25,10 @@ reservation_data = reservation_data_factory()
 
 @pytest.fixture()
 def reservation(
-    api_client: APIClient, pool_weeks: list[PoolWeek], titles: list[Title]
+    api_client: APIClient, pool_weeks: list[PoolWeek], titles_active: list[Title]
 ) -> Reservation:
     data = copy.deepcopy(reservation_data)
-    data["title"] = titles[0].id
+    data["title"] = titles_active[0].id
     data["pool_week"] = pool_weeks[0].id
     response = api_client.post(endpoint="reservations/", json=data)
     response.raise_for_status()

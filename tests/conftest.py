@@ -6,7 +6,7 @@ import os
 import yaml
 from requests import RequestException
 from utils.api_models.pool_weeks_models import PoolWeek, PoolWeeksResponse
-from utils.api_models.titles_models import Title, TitlesResponse
+from utils.api_models.titles_models import Title, TitlesResponse, StatusEnum
 
 from utils.api_client import APIClient
 
@@ -116,4 +116,10 @@ def titles(api_client: APIClient) -> list[Title]:
     response = api_client.get(endpoint="titles/")
     response.raise_for_status()
     titles = TitlesResponse(**response.json()).results
+    return titles
+
+
+@pytest.fixture()
+def titles_active(titles: list[Title]) -> list[Title]:
+    titles = [t for t in titles if t.status == StatusEnum.ACTIVE]
     return titles

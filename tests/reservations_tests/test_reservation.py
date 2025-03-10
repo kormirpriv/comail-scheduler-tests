@@ -32,10 +32,10 @@ logger = logging.getLogger(__name__)
 class TestReservations:
     @pytest.mark.test_case_id("15299")
     def test_create_reservation(
-        self, reservation: Reservation, titles: list[Title], pool_weeks: list[PoolWeek]
+        self, reservation: Reservation, titles_active, pool_weeks: list[PoolWeek]
     ):
         assert (
-            reservation.title == titles[0].id
+            reservation.title == titles_active[0].id
         ), "Unexpected title id used in newly created reservation"
         assert (
             reservation.pool_week == pool_weeks[0].id
@@ -61,10 +61,14 @@ class TestReservations:
         ],
     )
     def test_create_reservation_without_required_fields(
-        self, api_client: APIClient, field: str, titles: [Title], pool_weeks: [PoolWeek]
+        self,
+        api_client: APIClient,
+        field: str,
+        titles_active: [Title],
+        pool_weeks: [PoolWeek],
     ):
         data = copy.deepcopy(reservation_data)
-        data["title"] = titles[0].id
+        data["title"] = titles_active[0].id
         data["pool_week"] = pool_weeks[0].id
         del data[field]
 
@@ -236,9 +240,9 @@ class TestReservations:
 
     @pytest.mark.test_case_id("15302")
     def test_create_reservation_invalid_title(
-        self, api_client: APIClient, pool_weeks: list[PoolWeek], titles: list[Title]
+        self, api_client: APIClient, pool_weeks: list[PoolWeek], titles_active
     ):
-        titles_ids = {title.id for title in titles}
+        titles_ids = {title.id for title in titles_active}
         while (random_title_id := random.randint(1000, 99999999)) in titles_ids:
             logger.info("Regenerating new random title id.")
 
@@ -252,14 +256,14 @@ class TestReservations:
 
     @pytest.mark.test_case_id("15301")
     def test_create_reservation_invalid_pool_week(
-        self, api_client: APIClient, pool_weeks: list[PoolWeek], titles: list[Title]
+        self, api_client: APIClient, pool_weeks: list[PoolWeek], titles_active
     ):
         pool_weeks_ids = {pool_week.id for pool_week in pool_weeks}
         while (random_pool_week_id := random.randint(1000, 99999999)) in pool_weeks_ids:
             logger.info("Regenerating new random pool week id.")
 
         data = copy.deepcopy(reservation_data)
-        data["title"] = titles[0].id
+        data["title"] = titles_active[0].id
         data["pool_week"] = random_pool_week_id
         response = api_client.post(endpoint="reservations/", json=data)
         assert (
