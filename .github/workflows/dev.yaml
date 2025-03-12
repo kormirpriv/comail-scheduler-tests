@@ -34,14 +34,18 @@ jobs:
     steps:
       - name: Check out repository code
         uses: actions/checkout@v4
+      - name: Install Poetry
+        run: |
+          pipx install poetry==1.8.3
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
       - name: Set up Python
         uses: actions/setup-python@v5
+        id: setup-python
         with:
-          python-version: '3.12'
-      - name: Install dependencies
-        run: |
-          pip install poetry
-          poetry install
+          python-version-file: pyproject.toml
+          cache: poetry
+      - name: Configure dependencies
+        run: poetry install
       - name: Set config
         env:
           ROPC_ADMIN_SPN_PASSWORD: ${{secrets.ROPC_ADMIN_SPN_PASSWORD}}
@@ -68,14 +72,18 @@ jobs:
     steps:
       - name: Check out repository code
         uses: actions/checkout@v4
+      - name: Install Poetry
+        run: |
+          pipx install poetry==1.8.3
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
       - name: Set up Python
         uses: actions/setup-python@v5
+        id: setup-python
         with:
-          python-version: '3.12'
-      - name: Install dependencies
-        run: |
-          pip install poetry
-          poetry install
+          python-version-file: pyproject.toml
+          cache: poetry
+      - name: Configure dependencies
+        run: poetry install
       - name: Set config
         env:
           ROPC_ADMIN_SPN_PASSWORD: ${{secrets.ROPC_ADMIN_SPN_PASSWORD}}
@@ -102,14 +110,18 @@ jobs:
     steps:
       - name: Check out repository code
         uses: actions/checkout@v4
+      - name: Install Poetry
+        run: |
+          pipx install poetry==1.8.3
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
       - name: Set up Python
         uses: actions/setup-python@v5
+        id: setup-python
         with:
-          python-version: '3.12'
-      - name: Install dependencies
-        run: |
-          pip install poetry
-          poetry install
+          python-version-file: pyproject.toml
+          cache: poetry
+      - name: Configure dependencies
+        run: poetry install
       - name: Set config
         env:
           ROPC_ADMIN_SPN_PASSWORD: ${{secrets.ROPC_ADMIN_SPN_PASSWORD}}

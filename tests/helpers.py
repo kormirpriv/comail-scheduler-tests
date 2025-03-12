@@ -96,7 +96,7 @@ def validate_pagination(
         try:
             response_data = response_model(**response.json())
         except ValidationError as e:
-            errors.extend(f"Response validation failed at {next_url}: {e}")
+            errors.append(f"Response validation failed at {next_url}: {e}")
             break
 
         current_ids = {item.id for item in response_data.results}

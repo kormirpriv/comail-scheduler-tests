@@ -172,9 +172,7 @@ class TestTitles:
         ), f"Unexpected status code: {response.status_code}. Should be 431."
 
     @pytest.mark.test_case_id("15501")
-    def test_get_title_by_id(
-        self, api_client: APIClient, titles_active: list[Title]
-    ):
+    def test_get_title_by_id(self, api_client: APIClient, titles_active: list[Title]):
         endpoint = "titles/"
         title = random.choice(titles_active)
         response = api_client.get(f"{endpoint}/{title.id}")
