@@ -6,17 +6,14 @@ from typing import List, Optional
 from pydantic import BaseModel, field_validator
 
 
+class TitleMailClass(StrEnum):
+    Periodical = "Periodical"
+    Marketing_Mail = "Marketing_Mail"
 class TitleStatus(StrEnum):
     Active = "Active"
     Inactive = "Inactive"
     Onboarding = "Onboarding"
     Draft = "Draft"
-
-
-class TitleMailClass(StrEnum):
-    Periodical = "Periodical"
-    Marketing_Mall = "Marketing Mall"
-    BPM = "BPM"
 
 
 class Customer(BaseModel):
@@ -33,6 +30,23 @@ class StatusEnum(str, Enum):
     INACTIVE = "Inactive"
     ONBOARDING = "Onboarding"
     DRAFT = "Draft"
+
+class AccountType(str, Enum):
+    TRUST = "Trust"
+    DEBIT = "Debit"
+
+class RateType(str, Enum):
+    REGULAR = "Regular"
+    NON_PROFIT = "Non-Profit"
+
+class PrePrinted(str, Enum):
+    PRE_PRINTED = "Pre-Printed"
+    DATA_FILE = "Data-File"
+
+class ImbSource(str, Enum):
+    IN_FILE = "In File"
+    CLIENT_MANAGED = "Client Managed"
+    ENRU_MANAGED = "Enru Managed"
 
 
 class Title(BaseModel):
@@ -62,30 +76,31 @@ class CreateTitleResponse(BaseModel):
     customer: int
     accessed_by: int
     status: StatusEnum
-    title: Optional[str]
-    alpha_code: Optional[str]
-    mail_class: Optional[str]
-    origin: Optional[str]
-    publisher: Optional[str]
-    average_quantity: Optional[int]
-    frequency_per_year: Optional[str]
-    co_mail_pool_name: Optional[str]
-    trim_size: Optional[str]
-    thickness: Optional[str]
-    permit_number: Optional[str]
-    permit_crid_linked_to_permit_number: Optional[str]
-    post_office_city: Optional[str]
-    state: Optional[str]
-    zip4: Optional[str]
-    eps_account_number: Optional[str]
-    eps_account_type: Optional[str]
-    rate_type: Optional[str]
-    mail_owner_name: Optional[str]
-    mail_owner_mid: Optional[str]
-    mail_owner_crid: Optional[str]
-    mail_piece_imb_company_name: Optional[str]
-    mail_piece_imb_mid: Optional[str]
-    mail_piece_imb_crid: Optional[str]
-    has_inkjet_window: Optional[bool]
-    pre_printed: Optional[str]
-    imb_serial_number_source: Optional[str]
+    title: str | None
+    alpha_code: str | None
+    mail_class: TitleMailClass | None
+    origin: str | None
+    publisher: str | None
+    average_quantity: int | None
+    frequency_per_year: str | None
+    co_mail_pool_name: str | None
+    trim_size: str | None
+    thickness: str | None
+    permit_number: str | None
+    permit_crid_linked_to_permit_number: str | None
+    post_office_city: str | None
+    state: str | None
+    zip4: str | None
+    eps_account_number: str | None
+    eps_account_type: AccountType | None
+    rate_type: RateType | None
+    mail_owner_name: str | None
+    mail_owner_mid: str | None
+    mail_owner_crid: str | None
+    mail_piece_imb_company_name: str | None
+    mail_piece_imb_mid: str | None
+    mail_piece_imb_crid: str | None
+    has_inkjet_window: bool | None
+    pre_printed: PrePrinted | None
+    imb_serial_number_source: ImbSource | None
+

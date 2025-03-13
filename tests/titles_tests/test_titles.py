@@ -1,13 +1,26 @@
 import logging
 import random
+from io import BytesIO
+
+import pandas as pd
 import pytest
 import os
+
+from faker import Faker
 from pydantic import ValidationError
 
 from tests.helpers import validate_pagination
 from utils.api_client import APIClient
-from utils.api_models.titles_models import TitlesResponse, Title
-from tests.titles_tests.helpers import validate_json_response_with_params
+from utils.api_models.titles_models import (
+    TitlesResponse,
+    Title,
+    CreateTitleResponse,
+    StatusEnum,
+)
+from tests.titles_tests.helpers import (
+    validate_json_response_with_params,
+    export_file_column_names,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -259,3 +272,50 @@ class TestTitles:
         assert (
             response.status_code != 200
         ), f"Unexpected status code: {response.status_code}"  # TODO change it to 400
+
+    @pytest.mark.test_case_id("15922")
+    def test_add_title(self, api_client: APIClient, title: CreateTitleResponse):
+        assert title.status == StatusEnum.ACTIVE.value, logger.error(
+            f"Created active title has no Active status: {title}"
+        )
+
+    @pytest.mark.test_case_id("15923")
+    def test_add_draft_title(self, api_client: APIClient, draft_title: Title):
+        assert (
+            draft_title.status == StatusEnum.DRAFT.value
+        ), f"Created draft title has no draft status: {draft_title}"
+
+    @pytest.mark.test_case_id("15924")
+    def test_add_title_without_required_fields(
+        self, api_client: APIClient, titles: Title
+    ):
+        faker = Faker()
+        data = {field: None for field in CreateTitleResponse.__fields__}
+        data["title"] = faker.word()
+        data["accessed_by"] = titles[0].accessed_by.id
+        data["status"] = StatusEnum.ACTIVE.value
+        customers = api_client.get(endpoint="tenants/customers/")
+        data["customer"] = customers.json()[1]["id"]
+        response = api_client.post(endpoint="titles/", json=data)
+
+        assert (
+            response.status_code == 400
+        ), f"Unexpected status code: {response.status_code}"
+
+    @pytest.mark.test_case_id("15925")
+    def test_export_titles(self, api_client: APIClient):
+        response = api_client.get("titles/export/", params={"output_format": "xlsx"})
+        assert (
+            response.status_code == 200
+        ), f"Unexpected status code: {response.status_code}"
+        assert (
+            response.headers["Content-Type"]
+            == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        ), f"Unexpected content type: {response.headers['Content-Type']}"
+
+        df = pd.read_excel(BytesIO(response.content))
+
+        assert (
+            list(df.columns) == export_file_column_names
+        ), f"Unexpected columns: {df.columns}"
+        assert len(df) > 1, f"File is empty."
