@@ -9,6 +9,7 @@ from tests.titles_tests.helpers import title_data_factory
 from utils.api_client import APIClient
 from utils.api_models.titles_models import Title, CreateTitleResponse, StatusEnum
 
+
 logger = logging.getLogger(__name__)
 
 

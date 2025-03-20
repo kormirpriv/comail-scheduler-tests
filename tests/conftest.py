@@ -1,5 +1,6 @@
 import logging
 from logging import config, getLogger
+
 import pytest
 import requests
 import os
@@ -31,30 +32,11 @@ def configuration() -> dict:
 
 @pytest.fixture(scope="session")
 def auth_token_user(configuration: dict) -> str:
-    location = configuration.get("token_auth").get("token_url")
-    payload = {
-        "username": configuration.get("token_auth").get("user_username"),
-        "password": configuration.get("token_auth").get("user_password"),
-        "grant_type": "password",
-        "scope": configuration.get("token_auth").get("scope"),
-        "client_id": configuration.get("token_auth").get("client_id"),
-        "response_type": "token id_token",
-    }
-    headers = {
-        "Content-Type": "application/x-www-form-urlencoded",
-    }
-
-    try:
-        response = requests.post(location, data=payload, headers=headers)
-        response.raise_for_status()
-        token = response.json().get("access_token")
-        if not token:
-            raise ValueError("Token not found in response")
-        return token
-    except RequestException as e:
-        raise RequestException(e)
-    except ValueError as e:
-        raise ValueError(e)
+    return auth_token(
+        configuration,
+        user=configuration.get("token_auth").get("user_username"),
+        pswd=configuration.get("token_auth").get("user_password"),
+    )
 
 
 def auth_token(configuration: dict, user: str, pswd: str) -> str:
@@ -66,6 +48,7 @@ def auth_token(configuration: dict, user: str, pswd: str) -> str:
         "scope": configuration.get("token_auth").get("scope"),
         "client_id": configuration.get("token_auth").get("client_id"),
         "response_type": "token id_token",
+        "nonce": "uuid.uuid4()",
     }
     headers = {
         "Content-Type": "application/x-www-form-urlencoded",
@@ -77,6 +60,14 @@ def auth_token(configuration: dict, user: str, pswd: str) -> str:
         token = response.json().get("access_token")
         if not token:
             raise ValueError("Token not found in response")
+
+        headers = {
+            "authorization": f"Bearer {token}",
+        }
+        location = configuration.get("token_auth").get("user_manager_url")
+        response = requests.post(location, headers=headers, verify=False)
+        logger.info(response.text)
+        response.raise_for_status()
         return token
     except RequestException as e:
         raise RequestException(e)

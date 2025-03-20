@@ -1,7 +1,9 @@
+import copy
 import logging
 import random
 from io import BytesIO
 
+import faker
 import pandas as pd
 import pytest
 import os
@@ -16,13 +18,21 @@ from utils.api_models.titles_models import (
     Title,
     CreateTitleResponse,
     StatusEnum,
+    TitleMailClass,
+    PrePrinted,
+    ImbSource,
+    AccountType,
+    RateType,
 )
 from tests.titles_tests.helpers import (
     validate_json_response_with_params,
     export_file_column_names,
+    title_data_factory,
 )
 
 logger = logging.getLogger(__name__)
+
+faker = Faker()
 
 
 class TestTitles:
@@ -319,3 +329,36 @@ class TestTitles:
             list(df.columns) == export_file_column_names
         ), f"Unexpected columns: {df.columns}"
         assert len(df) > 1, f"File is empty."
+
+    @pytest.mark.test_case_id("16008")
+    def test_get_report_details_pdf(self, api_client: APIClient, title: Title):
+        endpoint = f"titles/{title.id}/report/details/pdf/"
+        response = api_client.get(endpoint)
+        assert (
+            response.status_code == 200
+        ), f"Unexpected status code: {response.status_code}"
+
+        assert (
+            response.headers.get("Content-Type") == "application/pdf"
+        ), "Invalid content type"
+
+        pdf_content = response.content
+        assert pdf_content, "Downloaded PDF is empty"
+
+    @pytest.mark.test_case_id("16009")
+    def test_put_titles(
+        self, api_client: APIClient, title: CreateTitleResponse, titles: Title
+    ):
+        title_data = title_data_factory()
+        data = copy.deepcopy(title_data)
+        data["accessed_by"] = titles[0].accessed_by.id
+        customers = api_client.get(endpoint="tenants/customers/")
+        data["customer"] = customers.json()[1]["id"]
+        response = api_client.put(endpoint=f"titles/{title.id}/", data=data)
+        assert (
+            response.status_code == 200
+        ), f"Unexpected status code: {response.status_code}"
+        try:
+            title = CreateTitleResponse(**response.json())
+        except ValidationError as e:
+            raise AssertionError(e)

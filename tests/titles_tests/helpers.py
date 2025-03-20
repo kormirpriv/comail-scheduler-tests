@@ -10,7 +10,7 @@ from utils.api_models.titles_models import (
     RateType,
     PrePrinted,
     AccountType,
-    ImbSource
+    ImbSource,
 )
 from tests.helpers import *
 

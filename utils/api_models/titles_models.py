@@ -6,14 +6,17 @@ from typing import List, Optional
 from pydantic import BaseModel, field_validator
 
 
-class TitleMailClass(StrEnum):
-    Periodical = "Periodical"
-    Marketing_Mail = "Marketing_Mail"
 class TitleStatus(StrEnum):
     Active = "Active"
     Inactive = "Inactive"
     Onboarding = "Onboarding"
     Draft = "Draft"
+
+
+class TitleMailClass(StrEnum):
+    Periodical = "Periodical"
+    Marketing_Mail = "Marketing_Mail"
+    BPM = "BPM"
 
 
 class Customer(BaseModel):
@@ -31,17 +34,21 @@ class StatusEnum(str, Enum):
     ONBOARDING = "Onboarding"
     DRAFT = "Draft"
 
+
 class AccountType(str, Enum):
     TRUST = "Trust"
     DEBIT = "Debit"
+
 
 class RateType(str, Enum):
     REGULAR = "Regular"
     NON_PROFIT = "Non-Profit"
 
+
 class PrePrinted(str, Enum):
     PRE_PRINTED = "Pre-Printed"
     DATA_FILE = "Data-File"
+
 
 class ImbSource(str, Enum):
     IN_FILE = "In File"
@@ -103,4 +110,3 @@ class CreateTitleResponse(BaseModel):
     has_inkjet_window: bool | None
     pre_printed: PrePrinted | None
     imb_serial_number_source: ImbSource | None
-

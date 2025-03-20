@@ -55,6 +55,7 @@ jobs:
           ROPC_SPN_CLIENT_ID: ${{vars.ROPC_SPN_CLIENT_ID}}
           ROPC_SPN_URL: ${{vars.ROPC_SPN_URL}}
           ROPC_SPN_SCOPE: ${{vars.ROPC_SPN_SCOPE}}
+          USER_MANAGER_URL: ${{vars.USER_MANAGER_URL}}
 
           API_BASE_URL: ${{vars.API_BASE_URL}}
 
@@ -93,6 +94,7 @@ jobs:
           ROPC_SPN_CLIENT_ID: ${{vars.ROPC_SPN_CLIENT_ID}}
           ROPC_SPN_URL: ${{vars.ROPC_SPN_URL}}
           ROPC_SPN_SCOPE: ${{vars.ROPC_SPN_SCOPE}}
+          USER_MANAGER_URL: ${{vars.USER_MANAGER_URL}}
 
           API_BASE_URL: ${{vars.API_BASE_URL}}
 
@@ -131,6 +133,7 @@ jobs:
           ROPC_SPN_CLIENT_ID: ${{vars.ROPC_SPN_CLIENT_ID}}
           ROPC_SPN_URL: ${{vars.ROPC_SPN_URL}}
           ROPC_SPN_SCOPE: ${{vars.ROPC_SPN_SCOPE}}
+          USER_MANAGER_URL: ${{vars.USER_MANAGER_URL}}
 
           API_BASE_URL: ${{vars.API_BASE_URL}}
 
