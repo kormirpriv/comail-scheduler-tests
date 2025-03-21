@@ -1,4 +1,6 @@
+import copy
 import logging
+import uuid
 from logging import config, getLogger
 
 import pytest
@@ -6,8 +8,15 @@ import requests
 import os
 import yaml
 from requests import RequestException
+
+from tests.titles_tests.helpers import title_data_factory
 from utils.api_models.pool_weeks_models import PoolWeek, PoolWeeksResponse
-from utils.api_models.titles_models import Title, TitlesResponse, StatusEnum
+from utils.api_models.titles_models import (
+    Title,
+    TitlesResponse,
+    StatusEnum,
+    CreateTitleResponse,
+)
 
 from utils.api_client import APIClient
 
@@ -48,7 +57,7 @@ def auth_token(configuration: dict, user: str, pswd: str) -> str:
         "scope": configuration.get("token_auth").get("scope"),
         "client_id": configuration.get("token_auth").get("client_id"),
         "response_type": "token id_token",
-        "nonce": "uuid.uuid4()",
+        "nonce": uuid.uuid4(),
     }
     headers = {
         "Content-Type": "application/x-www-form-urlencoded",
@@ -66,7 +75,6 @@ def auth_token(configuration: dict, user: str, pswd: str) -> str:
         }
         location = configuration.get("token_auth").get("user_manager_url")
         response = requests.post(location, headers=headers, verify=False)
-        logger.info(response.text)
         response.raise_for_status()
         return token
     except RequestException as e:
@@ -114,3 +122,24 @@ def titles(api_client: APIClient) -> list[Title]:
 def titles_active(titles: list[Title]) -> list[Title]:
     titles = [t for t in titles if t.status == StatusEnum.ACTIVE]
     return titles
+
+
+@pytest.fixture()
+def title(api_client: APIClient, titles: Title) -> Title:
+    title_data = title_data_factory()
+    data = copy.deepcopy(title_data)
+    data["accessed_by"] = titles[0].accessed_by.id
+    customers = api_client.get(endpoint="tenants/customers/")
+    data["customer"] = customers.json()[1]["id"]
+    response = api_client.post(endpoint="titles/", json=data)
+    response.raise_for_status()
+    logger.info(f"Created title id: {response.json()['id']}")
+    try:
+        title = CreateTitleResponse(**response.json())
+        yield title
+    except Exception as e:
+        logger.error(e)
+    finally:
+        api_client.delete(endpoint=f"titles/{response.json()['id']}/")
+        response.raise_for_status()
+        logger.info(f"Removed title id: {response.json()['id']}")

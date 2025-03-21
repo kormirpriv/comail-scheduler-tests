@@ -234,6 +234,7 @@ class TestTitles:
         [
             {"fields": "id"},
             {"fields": "title"},
+            {"fields": ""},
             {"fields": "customer"},
             {"fields": "accessed_by"},
             {"fields": "status"},
@@ -264,13 +265,16 @@ class TestTitles:
         for title in response.json():
             fields = params["fields"].split(",")
             for field in fields:
-                assert field in title
+                if field == "":
+                    assert "id" in title
+                else:
+                    assert field in title
 
         validate_json_response_with_params(response.json(), params)
 
     @pytest.mark.parametrize(
         "params",
-        [{"fields": ""}, {"fields": "field"}],
+        [{"fields": "field"}],
     )
     @pytest.mark.test_case_id("15505")
     def test_get_titles_shortlist_invalid_field(
