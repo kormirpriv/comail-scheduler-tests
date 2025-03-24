@@ -95,7 +95,9 @@ class TestActivityLogs:
     @pytest.mark.test_case_id("16084")
     def test_get_unread_activity_logs_count(self, api_client: APIClient):
         response = api_client.get(endpoint="activity-logs/unread_logs_count/")
-        assert response.status_code == 200, f"Unexpected status code: {response.status_code}"
+        assert (
+            response.status_code == 200
+        ), f"Unexpected status code: {response.status_code}"
         try:
             activity_logs_count = ActivityLogsCount(**response.json())
         except ValueError as e:
@@ -105,7 +107,9 @@ class TestActivityLogs:
     @pytest.mark.test_case_id("16085")
     def test_mark_activity_logs_as_read(self, api_client: APIClient, title):
         response = api_client.get(endpoint="activity-logs/")
-        assert response.status_code == 200, f"Unexpected status code: {response.status_code}"
+        assert (
+            response.status_code == 200
+        ), f"Unexpected status code: {response.status_code}"
         try:
             activity_logs = ActivityLogsResponse(**response.json())
         except ValueError as e:
@@ -134,7 +138,9 @@ class TestActivityLogs:
     @pytest.mark.test_case_id("16085")
     def test_mark_activity_logs_as_unread(self, api_client: APIClient, title):
         response = api_client.get(endpoint="activity-logs/")
-        assert response.status_code == 200, f"Unexpected status code: {response.status_code}"
+        assert (
+            response.status_code == 200
+        ), f"Unexpected status code: {response.status_code}"
         try:
             activity_logs = ActivityLogsResponse(**response.json())
         except ValueError as e:

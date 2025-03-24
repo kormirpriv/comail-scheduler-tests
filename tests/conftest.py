@@ -2,6 +2,7 @@ import copy
 import logging
 import uuid
 from logging import config, getLogger
+import datetime
 
 import pytest
 import requests
@@ -143,3 +144,7 @@ def title(api_client: APIClient, titles: Title) -> Title:
         api_client.delete(endpoint=f"titles/{response.json()['id']}/")
         response.raise_for_status()
         logger.info(f"Removed title id: {response.json()['id']}")
+
+
+def pytest_runtest_logstart(nodeid, location):
+    logger.info(f" Starting test: {nodeid}")
