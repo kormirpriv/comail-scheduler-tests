@@ -1,7 +1,9 @@
 import logging
 import random
 import time
+from io import BytesIO
 
+import pandas as pd
 import pytest
 import os
 from pydantic import ValidationError
@@ -11,6 +13,15 @@ from tests.pool_weeks_tests.helpers import validate_json_response_with_params
 from tests.helpers import validate_pagination
 
 logger = logging.getLogger(__name__)
+
+export_file_headers = {
+    "Pool Name",
+    "Pool Type",
+    "File Due Date",
+    "Print Product Due Date",
+    "Pool Start Date",
+    "In Home Start Date",
+}
 
 
 class TestPoolWeeks:
@@ -176,3 +187,71 @@ class TestPoolWeeks:
         assert (
             response.status_code == 404
         ), f"Unexpected status code: {response.status_code}"
+
+    @pytest.mark.parametrize(
+        "params, content_type",
+        [
+            [{"output_format": "csv"}, "text/csv"],
+            [
+                {"output_format": "xlsx"},
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ],
+            [{"output_format": "pdf"}, "application/pdf"],
+        ],
+    )
+    def test_export_pool_weeks_admin(
+        self, admin_api_client: APIClient, params, content_type
+    ):
+        endpoint = "pool-weeks/export/"
+        response = admin_api_client.get(endpoint, params=params)
+        assert (
+            response.status_code == 200
+        ), f"Unexpected status code: {response.status_code}"
+        assert (
+            response.headers["Content-Type"] == content_type
+        ), f"Unexpected content type: {response.headers['Content-Type']}"
+
+        if params["output_format"] != "pdf":
+            if params["output_format"] == "csv":
+                df = pd.read_csv(BytesIO(response.content))
+            elif params["output_format"] == "xlsx":
+                df = pd.read_excel(BytesIO(response.content))
+
+            assert not df.empty, "The file is empty!"
+
+            actual_columns = set(df.columns)
+
+            assert (
+                not export_file_headers - actual_columns
+            ), f"Missing column: {export_file_headers - actual_columns}"
+            assert (
+                not actual_columns - export_file_headers
+            ), f"Unexpected columns: {actual_columns - export_file_headers}"
+
+    @pytest.mark.parametrize(
+        "params, content_type",
+        [
+            [{"output_format": "csv"}, "text/csv"],
+            [
+                {"output_format": "xlsx"},
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ],
+            [{"output_format": "pdf"}, "application/pdf"],
+        ],
+    )
+    def test_export_pool_weeks_user(self, api_client: APIClient, params, content_type):
+        endpoint = "pool-weeks/export/"
+        response = api_client.get(endpoint, params=params)
+
+        assert (
+            response.headers["Content-Type"] == content_type
+        ), f"Unexpected content type: {response.headers['Content-Type']}"
+
+        if params["output_format"] == "pdf":
+            assert (
+                response.status_code == 200
+            ), f"Unexpected status code: {response.status_code}"
+        elif params["output_format"] == "csv" or params["output_format"] == "xlsx":
+            assert (
+                response.status_code == 400
+            ), f"Unexpected status code: {response.status_code}"

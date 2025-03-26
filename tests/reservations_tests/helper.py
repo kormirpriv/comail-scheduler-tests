@@ -55,7 +55,7 @@ def validate_json_response_with_params(
             ],
         )
         if search_validation:
-            errors.extend(search_validation)
+            errors.append(search_validation)
     if any(
         field in params
         for field in ["pool_week__pool_name", "newsstand_week", "pool_type"]
@@ -66,13 +66,13 @@ def validate_json_response_with_params(
             fields_to_check=["pool_name", "newsstand_week", "pool_type"],
         )
         if status_validation:
-            errors.extend(status_validation)
+            errors.append(status_validation)
     if "page_size" in params:
         page_size_validation = validate_page_size(
             response=reservations, page_size=params["page_size"]
         )
         if page_size_validation:
-            errors.extend(page_size_validation)
+            errors.append(page_size_validation)
     if "order_by" in params:
         order_by_validation = validate_order_by(
             response=reservations,
@@ -95,7 +95,7 @@ def validate_json_response_with_params(
             },
         )
         if order_by_validation:
-            errors.extend(order_by_validation)
+            errors.append(order_by_validation)
 
     return errors
 

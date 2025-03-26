@@ -1,16 +1,34 @@
 import logging
+from io import BytesIO
 
+import pandas as pd
 import pytest
 from utils.api_client import APIClient
 from utils.api_models.activity_logs_models import (
     ActivityLogsResponse,
     Type,
     ActivityLogsCount,
+    ActivityLogs,
 )
 from tests.activity_logs_tests.helper import validate_json_response_with_params
 
 
 logger = logging.getLogger(__name__)
+
+column_names = {
+    "READ/UNREAD",
+    "DATE/TIME",
+    "ID",
+    "TYPE",
+    "ACTION",
+    "DETAILS",
+    "CLIENT NAME",
+    "TITLE NAME",
+    "POOL NAME",
+    "CUSTOMER JOB #",
+    "EVENT/ISSUE NAME",
+    "ACTION BY",
+}
 
 
 class TestActivityLogs:
@@ -91,6 +109,22 @@ class TestActivityLogs:
         assert (
             response.headers["Content-Type"] == content_type
         ), f"Unexpected content type: {response.headers['Content-Type']}"
+        if params["output_format"] != "pdf":
+            if params["output_format"] == "csv":
+                df = pd.read_csv(BytesIO(response.content))
+            elif params["output_format"] == "xlsx":
+                df = pd.read_excel(BytesIO(response.content))
+
+            assert not df.empty, "The file is empty!"
+
+            actual_columns = set(df.columns)
+
+            assert (
+                not column_names - actual_columns
+            ), f"Missing column: {column_names - actual_columns}"
+            assert (
+                not actual_columns - column_names
+            ), f"Unexpected columns: {actual_columns - column_names}"
 
     @pytest.mark.test_case_id("16084")
     def test_get_unread_activity_logs_count(self, api_client: APIClient):

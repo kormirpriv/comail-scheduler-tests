@@ -23,7 +23,7 @@ def validate_search(response, search_term: str, fields_to_check) -> list[str]:
         if not any(
             search_term.lower() in str(field).lower() for field in fields if field
         ):
-            errors.extend(
+            errors.append(
                 f"Item {item.id} does not match the search term '{search_term}' in any of the fields"
             )
 
@@ -88,7 +88,7 @@ def validate_pagination(
 
         response = api_client.get(next_url if next_url == endpoint else "")
         if response.status_code != 200:
-            errors.extend(
+            errors.append(
                 f"Request to {next_url} failed with status {response.status_code}"
             )
             break
@@ -101,7 +101,7 @@ def validate_pagination(
 
         current_ids = {item.id for item in response_data.results}
         if current_ids & seen_ids:
-            errors.extend(f"Duplicate results found on page with URL {next_url}")
+            errors.append(f"Duplicate results found on page with URL {next_url}")
         seen_ids.update(current_ids)
 
         next_url = response_data.next

@@ -52,15 +52,15 @@ def validate_json_response_with_params(
             ],
         )
         if search_validation:
-            errors.extend(search_validation)
+            errors.append(search_validation)
     if "type" in params:
         status_validation = validate_type(type=params["type"])
         if status_validation:
-            errors.extend(status_validation)
+            errors.append(status_validation)
     if "is_read" in params:
         is_read_validation = validate_is_read(is_read=params["is_read"])
         if is_read_validation:
-            errors.extend(is_read_validation)
+            errors.append(is_read_validation)
     if "page_size" in params:
         page_size_validation = validate_page_size(
             response=data, page_size=params["page_size"]

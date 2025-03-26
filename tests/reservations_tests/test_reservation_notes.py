@@ -19,6 +19,7 @@ class TestReservationsNotes:
         reservation_note: ReservationNote,
     ):
         get_response = api_client.get(endpoint=f"reservations/notes/")
+
         try:
             data = [ReservationNote(**item) for item in get_response.json()]
         except ValidationError as e:
