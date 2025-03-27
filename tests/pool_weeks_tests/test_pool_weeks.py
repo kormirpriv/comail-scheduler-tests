@@ -229,29 +229,26 @@ class TestPoolWeeks:
             ), f"Unexpected columns: {actual_columns - export_file_headers}"
 
     @pytest.mark.parametrize(
-        "params, content_type",
+        "params",
         [
-            [{"output_format": "csv"}, "text/csv"],
-            [
-                {"output_format": "xlsx"},
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            ],
-            [{"output_format": "pdf"}, "application/pdf"],
+            {"output_format": "csv"},
+            {"output_format": "xlsx"},
+            {"output_format": "pdf"},
         ],
     )
-    def test_export_pool_weeks_user(self, api_client: APIClient, params, content_type):
+    def test_export_pool_weeks_user(self, api_client: APIClient, params):
         endpoint = "pool-weeks/export/"
         response = api_client.get(endpoint, params=params)
-
-        assert (
-            response.headers["Content-Type"] == content_type
-        ), f"Unexpected content type: {response.headers['Content-Type']}"
 
         if params["output_format"] == "pdf":
             assert (
                 response.status_code == 200
             ), f"Unexpected status code: {response.status_code}"
+            assert (
+                response.headers["Content-Type"] == "application/pdf"
+            ), f"Unexpected content type: {response.headers['Content-Type']}"
         elif params["output_format"] == "csv" or params["output_format"] == "xlsx":
             assert (
                 response.status_code == 400
             ), f"Unexpected status code: {response.status_code}"
+            assert response.headers["Content-Type"] == "application/json", f"Unexpected content type: {response.headers['Content-Type']}"
