@@ -10,8 +10,10 @@ import os
 import yaml
 from requests import RequestException
 
+from tests.reservations_tests.helper import reservation_data_factory
 from tests.titles_tests.helpers import title_data_factory
 from utils.api_models.pool_weeks_models import PoolWeek, PoolWeeksResponse
+from utils.api_models.reservations_models import Reservation, ReservationShort
 from utils.api_models.titles_models import (
     Title,
     TitlesResponse,
@@ -46,6 +48,15 @@ def auth_token_user(configuration: dict) -> str:
         configuration,
         user=configuration.get("token_auth").get("user_username"),
         pswd=configuration.get("token_auth").get("user_password"),
+    )
+
+
+@pytest.fixture(scope="session")
+def auth_token_user_non_enru(configuration: dict) -> str:
+    return auth_token(
+        configuration,
+        user=configuration.get("token_auth").get("user_non_enru_username"),
+        pswd=configuration.get("token_auth").get("user_non_enru_password"),
     )
 
 
@@ -99,6 +110,15 @@ def api_client(configuration: dict, auth_token_user: str) -> APIClient:
 
 
 @pytest.fixture
+def api_client_user_non_enru(
+    configuration: dict, auth_token_user_non_enru: str
+) -> APIClient:
+    return APIClient(
+        base_url=configuration["api"]["url"], token=auth_token_user_non_enru
+    )
+
+
+@pytest.fixture
 def admin_api_client(configuration: dict, auth_token_admin: str) -> APIClient:
     return APIClient(base_url=configuration["api"]["url"], token=auth_token_admin)
 
@@ -144,6 +164,28 @@ def title(api_client: APIClient, titles: Title) -> Title:
         api_client.delete(endpoint=f"titles/{response.json()['id']}/")
         response.raise_for_status()
         logger.info(f"Removed title id: {response.json()['id']}")
+
+
+@pytest.fixture()
+def reservation(
+    api_client: APIClient, pool_weeks: list[PoolWeek], titles_active: list[Title]
+) -> Reservation:
+    reservation_data = reservation_data_factory()
+    data = copy.deepcopy(reservation_data)
+    data["title"] = titles_active[0].id
+    data["pool_week"] = pool_weeks[0].id
+    response = api_client.post(endpoint="reservations/", json=data)
+    response.raise_for_status()
+    logger.info(f"Created reservation id: {response.json()['id']}")
+    try:
+        reservation = ReservationShort(**response.json())
+        yield reservation
+    except Exception as e:
+        logger.error(e)
+    finally:
+        api_client.delete(endpoint=f"reservations/{response.json()['id']}")
+        response.raise_for_status()
+        logger.info(f"Removed reservation id: {response.json()['id']}")
 
 
 def pytest_runtest_logstart(nodeid, location):

@@ -2,6 +2,7 @@ import logging
 import random
 import time
 from io import BytesIO
+from zipfile import ZipFile
 
 import pandas as pd
 import pytest
@@ -191,12 +192,12 @@ class TestPoolWeeks:
     @pytest.mark.parametrize(
         "params, content_type",
         [
-            [{"output_format": "csv"}, "text/csv"],
+            [{"output_format": "csv"}, "application/zip"],
             [
                 {"output_format": "xlsx"},
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             ],
-            [{"output_format": "pdf"}, "application/pdf"],
+            [{"output_format": "pdf"}, "application/zip"],
         ],
     )
     def test_export_pool_weeks_admin(
@@ -213,11 +214,29 @@ class TestPoolWeeks:
 
         if params["output_format"] != "pdf":
             if params["output_format"] == "csv":
-                df = pd.read_csv(BytesIO(response.content))
+                zip_bytes = BytesIO(response.content)
+                with ZipFile(zip_bytes, "r") as zip_ref:
+                    assert (
+                        len(zip_ref.namelist()) == 3
+                    ), f"Incorrect number of the return files {len(zip_ref.namelist())}, should be 3. "
+                    file_names = zip_ref.namelist()
+                    for file_name in file_names:
+                        with zip_ref.open(file_name) as file:
+                            df = pd.read_csv(file)
+                            assert not df.empty, "The file is empty!"
+                            actual_columns = set(df.columns)
+
+                            assert (
+                                not export_file_headers - actual_columns
+                            ), f"Missing column: {export_file_headers - actual_columns}"
+                            assert (
+                                not actual_columns - export_file_headers
+                            ), f"Unexpected columns: {actual_columns - export_file_headers}"
+
             elif params["output_format"] == "xlsx":
                 df = pd.read_excel(BytesIO(response.content))
 
-            assert not df.empty, "The file is empty!"
+                assert not df.empty, "The file is empty!"
 
             actual_columns = set(df.columns)
 
@@ -245,10 +264,12 @@ class TestPoolWeeks:
                 response.status_code == 200
             ), f"Unexpected status code: {response.status_code}"
             assert (
-                response.headers["Content-Type"] == "application/pdf"
+                response.headers["Content-Type"] == "application/zip"
             ), f"Unexpected content type: {response.headers['Content-Type']}"
         elif params["output_format"] == "csv" or params["output_format"] == "xlsx":
             assert (
                 response.status_code == 400
             ), f"Unexpected status code: {response.status_code}"
-            assert response.headers["Content-Type"] == "application/json", f"Unexpected content type: {response.headers['Content-Type']}"
+            assert (
+                response.headers["Content-Type"] == "application/json"
+            ), f"Unexpected content type: {response.headers['Content-Type']}"

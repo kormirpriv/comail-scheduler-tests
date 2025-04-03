@@ -12,6 +12,8 @@ token_auth:
   user_manager_url: ${USER_MANAGER_URL}
   user_username: ${ROPC_USER_SPN_USER_NAME}
   user_password: ${ROPC_USER_SPN_PASSWORD}
+  user_non_enru_username: ${ROPC_USER_SPN_USER_NAME_NON_ENRU}
+  user_non_enru_password: ${ROPC_USER_SPN_PASSWORD_NON_ENRU}
   admin_username: ${ROPC_ADMIN_SPN_USER_NAME}
   admin_password: ${ROPC_ADMIN_SPN_PASSWORD}
   scope: ${ROPC_SPN_SCOPE}

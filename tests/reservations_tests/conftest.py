@@ -24,27 +24,6 @@ reservation_data = reservation_data_factory()
 
 
 @pytest.fixture()
-def reservation(
-    api_client: APIClient, pool_weeks: list[PoolWeek], titles_active: list[Title]
-) -> Reservation:
-    data = copy.deepcopy(reservation_data)
-    data["title"] = titles_active[0].id
-    data["pool_week"] = pool_weeks[0].id
-    response = api_client.post(endpoint="reservations/", json=data)
-    response.raise_for_status()
-    logger.info(f"Created reservation id: {response.json()['id']}")
-    try:
-        reservation = ReservationShort(**response.json())
-        yield reservation
-    except Exception as e:
-        logger.error(e)
-    finally:
-        api_client.delete(endpoint=f"reservations/{response.json()['id']}")
-        response.raise_for_status()
-        logger.info(f"Removed reservation id: {response.json()['id']}")
-
-
-@pytest.fixture()
 def reservation_note(
     api_client: APIClient, reservation: Reservation
 ) -> ReservationNote:
