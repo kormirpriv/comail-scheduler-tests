@@ -1,4 +1,7 @@
 from datetime import datetime
+
+from faker import Faker
+
 from utils.api_models.pool_weeks_models import PoolWeek
 from tests.helpers import *
 
@@ -135,3 +138,23 @@ def validate_date_filtering(
         if month and date.month != month:
             errors.append(f"{date} not in the selected range.")
     return errors
+
+
+def pool_week_data_factory() -> dict:
+    faker = Faker()
+    data = {
+        "created_by": faker.email(),
+        "updated_by": faker.email(),
+        "pool_type": "MXD",
+        "pool_name": faker.word(),
+        "pool_job_number": faker.pyint(),
+        "newsstand_week": faker.pyint(min_value=1, max_value=54),
+        "presort_ready_date": faker.date(),
+        "product_due": faker.date(),
+        "pool_start": faker.date(),
+        "start_date": faker.date(),
+        "end_date": faker.date(),
+        "start_in_home_date": faker.date(),
+        "end_in_home_date": faker.date(),
+    }
+    return data

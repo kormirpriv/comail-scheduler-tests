@@ -1,3 +1,4 @@
+import copy
 import logging
 import random
 import time
@@ -10,7 +11,10 @@ import os
 from pydantic import ValidationError
 from utils.api_client import APIClient
 from utils.api_models.pool_weeks_models import PoolWeeksResponse, PoolWeek
-from tests.pool_weeks_tests.helpers import validate_json_response_with_params
+from tests.pool_weeks_tests.helpers import (
+    validate_json_response_with_params,
+    pool_week_data_factory,
+)
 from tests.helpers import validate_pagination
 
 logger = logging.getLogger(__name__)
@@ -273,3 +277,51 @@ class TestPoolWeeks:
             assert (
                 response.headers["Content-Type"] == "application/json"
             ), f"Unexpected content type: {response.headers['Content-Type']}"
+
+    def test_add_pool_week(self, api_client: APIClient, pool_week: PoolWeek):
+        response = api_client.get(f"pool-weeks/{pool_week.id}/")
+        assert response.status_code == 200
+        try:
+            retrieved_pool = PoolWeek(**response.json())
+        except ValidationError as e:
+            raise AssertionError(e)
+        assert (
+            retrieved_pool == pool_week
+        ), "The pool week is different from the expected one."
+
+    def test_put_pool_week(self, api_client: APIClient, pool_week: PoolWeek):
+        pool_week_data = pool_week_data_factory()
+        data = copy.deepcopy(pool_week_data)
+        response = api_client.put(endpoint=f"/pool-weeks/{pool_week.id}/", data=data)
+        assert response.status_code == 200
+        try:
+            retrieved_pool = PoolWeek(**response.json())
+        except ValidationError as e:
+            raise AssertionError(e)
+        filtered_pool_week_response = retrieved_pool.dict(
+            exclude={
+                "id",
+                "is_new_pool_type",
+                "presort_ready_date_formatted",
+                "product_due_formatted",
+                "pool_start_formatted",
+                "start_in_home_date_formatted",
+                "created_date",
+                "updated_date",
+            }
+        )
+        assert (
+            filtered_pool_week_response == data
+        ), f"The pool week is different from the expected one."
+
+    def test_patch_pool_week(self, api_client: APIClient, pool_week: PoolWeek):
+        data = {"pool_type": "POL"}
+        response = api_client.patch(endpoint=f"/pool-weeks/{pool_week.id}/", data=data)
+        assert response.status_code == 200
+        try:
+            retrieved_pool = PoolWeek(**response.json())
+        except ValidationError as e:
+            raise AssertionError(e)
+        assert (
+            retrieved_pool.pool_type == data["pool_type"]
+        ), "The pool week is different from the expected one."

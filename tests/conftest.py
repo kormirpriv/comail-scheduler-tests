@@ -10,6 +10,7 @@ import os
 import yaml
 from requests import RequestException
 
+from tests.reservations_tests.conftest import reservation_data
 from tests.reservations_tests.helper import reservation_data_factory
 from tests.titles_tests.helpers import title_data_factory
 from utils.api_models.pool_weeks_models import PoolWeek, PoolWeeksResponse
@@ -170,7 +171,6 @@ def title(api_client: APIClient, titles: Title) -> Title:
 def reservation(
     api_client: APIClient, pool_weeks: list[PoolWeek], titles_active: list[Title]
 ) -> Reservation:
-    reservation_data = reservation_data_factory()
     data = copy.deepcopy(reservation_data)
     data["title"] = titles_active[0].id
     data["pool_week"] = pool_weeks[0].id
