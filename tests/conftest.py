@@ -2,7 +2,6 @@ import copy
 import logging
 import uuid
 from logging import config, getLogger
-import datetime
 
 import pytest
 import requests
@@ -11,7 +10,6 @@ import yaml
 from requests import RequestException
 
 from tests.reservations_tests.conftest import reservation_data
-from tests.reservations_tests.helper import reservation_data_factory
 from tests.titles_tests.helpers import title_data_factory
 from utils.api_models.pool_weeks_models import PoolWeek, PoolWeeksResponse
 from utils.api_models.reservations_models import Reservation, ReservationShort
@@ -77,7 +75,7 @@ def auth_token(configuration: dict, user: str, pswd: str) -> str:
     }
 
     try:
-        response = requests.post(location, data=payload, headers=headers)
+        response = requests.post(location, data=payload, headers=headers, verify=False)
         response.raise_for_status()
         token = response.json().get("access_token")
         if not token:
