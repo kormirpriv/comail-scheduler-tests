@@ -1,18 +1,25 @@
 import copy
 import logging
+import time
 import uuid
 from logging import config, getLogger
-
+import datetime
+from typing import TypeVar, Type
 import pytest
 import requests
 import os
 import yaml
+from pydantic import BaseModel
 from requests import RequestException
 
 from tests.reservations_tests.conftest import reservation_data
 from tests.titles_tests.helpers import title_data_factory
 from utils.api_models.pool_weeks_models import PoolWeek, PoolWeeksResponse
-from utils.api_models.reservations_models import Reservation, ReservationShort
+from utils.api_models.reservations_models import (
+    Reservation,
+    ReservationShort,
+    ReservationResponse,
+)
 from utils.api_models.titles_models import (
     Title,
     TitlesResponse,
@@ -22,7 +29,10 @@ from utils.api_models.titles_models import (
 
 from utils.api_client import APIClient
 
+
+T = TypeVar("T", bound=BaseModel)
 logger = getLogger(__name__)
+# global initial_pool_weeks
 
 with open(
     os.path.join(
@@ -188,3 +198,127 @@ def reservation(
 
 def pytest_runtest_logstart(nodeid, location):
     logger.info(f" Starting test: {nodeid}")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def setup(auth_token_admin: str, configuration: dict):
+    admin_api_client = APIClient(
+        base_url=configuration["api"]["url"], token=auth_token_admin
+    )
+    prepare_for_tests(admin_api_client)
+    yield
+    clean_after_tests(admin_api_client)
+
+
+def prepare_for_tests(api_client: APIClient):
+    global initial_pool_weeks, initial_titles
+    initial_pool_weeks = get_all_items(api_client, PoolWeeksResponse, "pool-weeks/")
+    initial_titles = get_all_items(api_client, TitlesResponse, "titles/")
+
+    dict_ = {
+        "pool-weeks/upload/from-file/": os.path.join("data", "pool_weeks.xlsx"),
+        "titles/upload/from-file/": os.path.join(
+            "data", "Customer_Data_Master_correct_mail_class.xlsx"
+        ),
+    }
+
+    for endpoint, file in dict_.items():
+        try:
+            with open(file, "rb") as f:
+                file = {"file_uploaded": f}
+                response = api_client.post(endpoint, files=file)
+                response.raise_for_status()
+        except Exception as e:
+            logger.error(e)
+
+
+def clean_after_tests(api_client: APIClient):
+    global after_tests_pool_weeks, after_tests_titles
+    after_tests_pool_weeks = get_all_items(api_client, PoolWeeksResponse, "pool-weeks/")
+    after_tests_titles = get_all_items(api_client, TitlesResponse, "titles/")
+
+    restore_items(
+        api_client,
+        endpoint="pool-weeks/",
+        initial=initial_pool_weeks,
+        after=after_tests_pool_weeks,
+    )
+    restore_items(
+        api_client, endpoint="titles/", initial=initial_titles, after=after_tests_titles
+    )
+
+
+def get_all_items(
+    api_client: APIClient, response_model: Type[T], endpoint
+) -> list[dict]:
+    items_list = []
+    next_page = endpoint
+    page = 1
+    while next_page:
+
+        response = api_client.get(
+            endpoint=endpoint, params={"page_size": 100, "page": page}
+        )
+        response.raise_for_status()
+        try:
+            items = response_model(**response.json())
+        except Exception as e:
+            logger.error(f"Unexpected exception:{e}")
+            raise e
+        filtered_results = [
+            item.model_dump(exclude={"updated_date", "updated_by"})
+            for item in items.results
+        ]
+        items_list.extend(filtered_results)
+        next_page = items.next
+        page += 1
+    return items_list
+
+
+def restore_items(
+    api_client: APIClient,
+    endpoint: str,
+    initial: list[dict],
+    after: list[dict],
+) -> None:
+    initial_map = {item["id"]: item for item in initial}
+    after_map = {item["id"]: item for item in after}
+
+    to_delete = [item for id_, item in after_map.items() if id_ not in initial_map]
+    to_add = [item for id_, item in initial_map.items() if id_ not in after_map]
+    to_update = [
+        item
+        for id_, item in after_map.items()
+        if id_ in initial_map and item != initial_map[id_]
+    ]
+    for item in [*to_add, *to_update]:
+        del item["created_date"]
+        del item["created_by"]
+        if endpoint == "titles/":
+            accessed_by = item["accessed_by"]["id"]
+            item["accessed_by"] = accessed_by
+            customer_name = item["customer"]["name"]
+            res = api_client.get("tenants/customers/")
+            item["customer"] = next(
+                (item["id"] for item in res if item.get("name") == customer_name), None
+            )
+
+    if to_add:
+        for item in to_add:
+            del item["id"]
+            response = api_client.post(endpoint=endpoint, json=item)
+            response.raise_for_status()
+            logger.info(f"Created {endpoint} id: {response.json()['id']}")
+
+    if to_update:
+        for item in to_update:
+            item_id = item["id"]
+            response = api_client.patch(endpoint=f"{endpoint}{item_id}/", json=item)
+            response.raise_for_status()
+            logger.info(f"Updated {endpoint} id: {item_id}")
+    if to_delete:
+        for item in to_delete:
+            item_id = item["id"]
+            response = api_client.delete(endpoint=f"{endpoint}{item_id}/")
+            response.raise_for_status()
+            logger.info(f"Deleted {endpoint} id: {item_id}")

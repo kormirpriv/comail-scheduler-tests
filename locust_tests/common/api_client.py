@@ -7,7 +7,9 @@ class APIClient:
         self.headers = {"Authorization": f"Bearer {token}"}
 
     def post(self, endpoint: str, files=None, data=None, json=None):
-        return self.client.post(endpoint, headers=self.headers, files=files, data=data, json=json)
+        return self.client.post(
+            endpoint, headers=self.headers, files=files, data=data, json=json
+        )
 
     def get(self, endpoint: str, params=None):
         return self.client.get(endpoint, headers=self.headers, params=params)

@@ -14,14 +14,15 @@ logger = logging.getLogger(__name__)
 def pool_week(api_client: APIClient) -> PoolWeek:
     pool_week_data = pool_week_data_factory()
     data = copy.deepcopy(pool_week_data)
-    response = api_client.post(endpoint="/pool-weeks/", data=data)
+    response = api_client.post(endpoint="pool-weeks/", data=data)
     response.raise_for_status()
+    logger.info(f"Created pool week id: {response.json()['id']}")
     try:
         pool = PoolWeek(**response.json())
         yield pool
     except AssertionError as e:
         logger.error(f"Unexpected response for title:{e}")
     finally:
-        api_client.delete(endpoint=f'/pool-weeks/{response.json()["id"]}')
+        api_client.delete(endpoint=f'pool-weeks/{response.json()["id"]}/')
         response.raise_for_status()
         logger.info(f"Removed pool week with id: {response.json()['id']}")

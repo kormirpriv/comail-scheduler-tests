@@ -132,7 +132,6 @@ def validate_date_filtering(
             date = datetime.strptime(pool_week.pool_start, "%Y-%m-%d")
         else:
             date = datetime.strptime(pool_week.start_in_home_date, "%Y-%m-%d")
-
         if year and date.year != year:
             errors.append(f"{date} not in the selected range.")
         if month and date.month != month:
