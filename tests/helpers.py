@@ -108,3 +108,10 @@ def validate_pagination(
         api_client.base_url = next_url
 
     return errors
+
+
+def extract_ids_from_nested_fields(data: dict, keys: list[str]):
+    for v in data.values():
+        for k in keys:
+            if isinstance(v.get(k), dict) and "id" in v[k]:
+                v[k] = v[k]["id"]

@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from requests import RequestException
 
 from tests.reservations_tests.conftest import reservation_data
-from tests.titles_tests.helpers import title_data_factory
+from tests.titles_tests.helpers import title_data_factory, extract_ids_from_nested_fields
 from utils.api_models.pool_weeks_models import PoolWeek, PoolWeeksResponse
 from utils.api_models.reservations_models import (
     Reservation,
@@ -211,9 +211,12 @@ def setup(auth_token_admin: str, configuration: dict):
 
 
 def prepare_for_tests(api_client: APIClient):
-    global initial_pool_weeks, initial_titles
+    global initial_pool_weeks, initial_titles, initial_reservations
     initial_pool_weeks = get_all_items(api_client, PoolWeeksResponse, "pool-weeks/")
     initial_titles = get_all_items(api_client, TitlesResponse, "titles/")
+    initial_reservations = get_all_items(
+        api_client, ReservationResponse, "reservations/"
+    )
 
     dict_ = {
         "pool-weeks/upload/from-file/": os.path.join("data", "pool_weeks.xlsx"),
@@ -233,9 +236,12 @@ def prepare_for_tests(api_client: APIClient):
 
 
 def clean_after_tests(api_client: APIClient):
-    global after_tests_pool_weeks, after_tests_titles
+    global after_tests_pool_weeks, after_tests_titles, after_tests_reservations
     after_tests_pool_weeks = get_all_items(api_client, PoolWeeksResponse, "pool-weeks/")
     after_tests_titles = get_all_items(api_client, TitlesResponse, "titles/")
+    after_tests_reservations = get_all_items(
+        api_client, ReservationResponse, "reservations/"
+    )
 
     restore_items(
         api_client,
@@ -245,6 +251,12 @@ def clean_after_tests(api_client: APIClient):
     )
     restore_items(
         api_client, endpoint="titles/", initial=initial_titles, after=after_tests_titles
+    )
+    restore_items(
+        api_client,
+        endpoint="reservations/",
+        initial=initial_reservations,
+        after=after_tests_reservations,
     )
 
 
@@ -283,6 +295,10 @@ def restore_items(
 ) -> None:
     initial_map = {item["id"]: item for item in initial}
     after_map = {item["id"]: item for item in after}
+
+    if endpoint == "reservations/":
+        extract_ids_from_nested_fields(initial_map, ["title", "pool_week"])
+        extract_ids_from_nested_fields(after_map, ["title", "pool_week"])
 
     to_delete = [item for id_, item in after_map.items() if id_ not in initial_map]
     to_add = [item for id_, item in initial_map.items() if id_ not in after_map]
