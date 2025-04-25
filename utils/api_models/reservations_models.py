@@ -26,7 +26,7 @@ class Reservation(BaseModel):
     notes_count: int
     client_job_identifier: str | None
     event_name: str
-    version: str
+    number_of_versions: int
     origin: str | None
     quantity: int
     thickness: float
@@ -46,7 +46,7 @@ class ReservationShort(BaseModel):
     updated_date: str
     client_job_identifier: str | None
     event_name: str
-    version: str
+    number_of_versions: int
     origin: str | None
     quantity: int
     thickness: float

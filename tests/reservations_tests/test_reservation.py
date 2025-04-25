@@ -50,7 +50,7 @@ class TestReservations:
         "field",
         [
             "event_name",
-            "version",
+            "number_of_versions",
             "quantity",
             "thickness",
             "height",
@@ -379,9 +379,9 @@ class TestReservations:
             logger.error(f"Unexpected response for get 'reservations/id':{e}")
             raise AssertionError(e)
 
-        assert response_data.version == data.get(
-            "version"
-        ), f"Version {response_data.version} is different from the expected version: {data.get('version')}"
+        assert response_data.number_of_versions == data.get(
+            "number_of_versions"
+        ), f"Version {response_data.version} is different from the expected version: {data.get('number_of_versions')}"
         assert response_data.poly == data.get(
             "poly"
         ), f"Poly {response_data.poly} is different from the expected poly: {data.get('poly')}"

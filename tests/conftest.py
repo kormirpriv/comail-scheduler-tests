@@ -13,7 +13,10 @@ from pydantic import BaseModel
 from requests import RequestException
 
 from tests.reservations_tests.conftest import reservation_data
-from tests.titles_tests.helpers import title_data_factory, extract_ids_from_nested_fields
+from tests.titles_tests.helpers import (
+    title_data_factory,
+    extract_ids_from_nested_fields,
+)
 from utils.api_models.pool_weeks_models import PoolWeek, PoolWeeksResponse
 from utils.api_models.reservations_models import (
     Reservation,

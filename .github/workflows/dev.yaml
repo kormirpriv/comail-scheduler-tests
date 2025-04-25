@@ -69,7 +69,7 @@ jobs:
           cat env/config.yaml
       - name: Run Titles' API tests
         run: |
-          poetry run pytest -v tests/titles_tests/test_titles.py
+          poetry run pytest -v tests/titles_tests/
   Pool_Weeks:
     name: Pool_Weeks tests
     runs-on: self-hosted
