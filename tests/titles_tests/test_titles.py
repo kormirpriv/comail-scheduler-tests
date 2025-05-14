@@ -48,7 +48,7 @@ class TestTitles:
 
         assert (
             response.status_code == 201
-        ), f"Unexpected status code: {response.status_code}"
+        ), f"Unexpected status code: {response.status_code, response.text}"
 
     @pytest.mark.test_case_id("15400")
     def test_upload_titles_empty(self, api_client: APIClient):
