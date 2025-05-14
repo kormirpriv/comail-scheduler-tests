@@ -30,8 +30,13 @@ on:
         type: boolean
         default: false
         description: 'Run tests for activity logs'
+      tenants:
+        type: boolean
+        default: false
+        description: 'Run tests for tenants'
 jobs:
   Titles:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.titles }}
     name: Title tests
     runs-on: self-hosted
     environment: ${{inputs.environment || 'development'}}
@@ -71,6 +76,7 @@ jobs:
         run: |
           poetry run pytest -v tests/titles_tests/
   Pool_Weeks:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.pool_weeks }}
     name: Pool_Weeks tests
     runs-on: self-hosted
     environment: ${{inputs.environment || 'development'}}
@@ -110,6 +116,7 @@ jobs:
         run: |
           poetry run pytest -v tests/pool_weeks_tests/
   Reservations:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.reservations }}
     name: Reservations tests
     runs-on: self-hosted
     environment: ${{inputs.environment || 'development'}}
@@ -149,6 +156,7 @@ jobs:
         run: |
           poetry run pytest -v tests/reservations_tests/
   Activity_Logs:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.activity_logs }}
     name: Activity Logs tests
     runs-on: self-hosted
     environment: ${{inputs.environment || 'development'}}
@@ -187,6 +195,7 @@ jobs:
         run: |
           poetry run pytest -v tests/activity_logs_tests/
   Tenants:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.tenants }}
     name: Tenants tests
     runs-on: self-hosted
     environment: ${{inputs.environment || 'development'}}
