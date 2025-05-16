@@ -3,7 +3,7 @@ from logging import config, getLogger
 
 
 import pytest
-
+import requests
 
 from tests.reservations_tests.helper import reservation_data_factory
 from tests.titles_tests.helpers import title_data_factory
@@ -53,7 +53,11 @@ def title_non_enru(
     customers = api_client_user_non_enru.get(endpoint="tenants/customers/")
     data["customer"] = customers.json()[1]["id"]
     response = api_client_user_non_enru.post(endpoint="titles/", json=data)
-    response.raise_for_status()
+    try:
+        response.raise_for_status()
+    except requests.exceptions.HTTPError as e:
+        logger.error(f"Failed to create title: {e}\nResponse: {response.text}")
+        raise
     logger.info(f"Created title id: {response.json()['id']}")
     try:
         title = CreateTitleResponse(**response.json())
@@ -77,7 +81,11 @@ def reservation_non_enru(
     data["title"] = titles_active_non_enru[0].id
     data["pool_week"] = pool_weeks_non_enru[0].id
     response = api_client_user_non_enru.post(endpoint="reservations/", json=data)
-    response.raise_for_status()
+    try:
+        response.raise_for_status()
+    except requests.exceptions.HTTPError as e:
+        logger.error(f"Failed to create reservation: {e}\nResponse: {response.text}")
+        raise
     logger.info(f"Created reservation id: {response.json()['id']}")
     try:
         reservation = ReservationShort(**response.json())

@@ -69,6 +69,29 @@ class Title(BaseModel):
     alpha_code: str | None
     mail_class: str | None
     origin: str | None
+    publisher: str | None
+    average_quantity: int | None
+    frequency_per_year: str | None
+    co_mail_pool_name: str | None
+    trim_size: str | None
+    thickness: str | None
+    permit_number: str | None
+    permit_crid_linked_to_permit_number: str | None
+    post_office_city: str | None
+    state: str | None
+    zip4: str | None
+    eps_account_number: str | None
+    eps_account_type: AccountType | None
+    rate_type: RateType | None
+    mail_owner_name: str | None
+    mail_owner_mid: str | None
+    mail_owner_crid: str | None
+    mail_piece_imb_company_name: str | None
+    mail_piece_imb_mid: str | None
+    mail_piece_imb_crid: str | None
+    has_inkjet_window: bool | None
+    pre_printed: PrePrinted | None
+    imb_serial_number_source: ImbSource | None
 
 
 class TitlesResponse(BaseModel):

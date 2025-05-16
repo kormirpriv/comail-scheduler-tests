@@ -83,7 +83,7 @@ def title_data_factory() -> dict:
     faker = Faker()
     data = {
         "status": StatusEnum.ACTIVE.value,
-        "title": faker.word(),
+        "title": f"test-title-{faker.unique.uuid4()}",
         "alpha_code": "abc",
         "mail_class": TitleMailClass.Marketing_Mail.value,
         "origin": faker.word(),
@@ -99,7 +99,7 @@ def title_data_factory() -> dict:
         "post_office_city": faker.word(),
         "state": faker.word(),
         "zip4": faker.zipcode_plus4(),
-        "eps_account_number": faker.numerify(text='##########'),
+        "eps_account_number": faker.numerify(text="##########"),
         "eps_account_type": AccountType.TRUST.value,
         "rate_type": RateType.REGULAR.value,
         "non_profit_authorization_number": faker.random_int(min=1, max=10),

@@ -9,6 +9,7 @@ import pytest
 import requests
 import os
 import yaml
+from faker import Faker
 from pydantic import BaseModel
 from requests import RequestException
 
@@ -35,7 +36,6 @@ from utils.api_client import APIClient
 
 T = TypeVar("T", bound=BaseModel)
 logger = getLogger(__name__)
-# global initial_pool_weeks
 
 with open(
     os.path.join(
@@ -162,20 +162,30 @@ def title(api_client: APIClient, titles: Title) -> Title:
     title_data = title_data_factory()
     data = copy.deepcopy(title_data)
     data["accessed_by"] = titles[0].accessed_by.id
-    customers = api_client.get(endpoint="tenants/customers/")
-    data["customer"] = customers.json()[1]["id"]
+    customers_response = api_client.get(endpoint="tenants/customers/")
+    customers_response.raise_for_status()
+    data["customer"] = customers_response.json()[1]["id"]
+
     response = api_client.post(endpoint="titles/", json=data)
-    response.raise_for_status()
-    logger.info(f"Created title id: {response.json()['id']}")
     try:
-        title = CreateTitleResponse(**response.json())
-        yield title
-    except Exception as e:
-        logger.error(e)
-    finally:
-        api_client.delete(endpoint=f"titles/{response.json()['id']}/")
         response.raise_for_status()
-        logger.info(f"Removed title id: {response.json()['id']}")
+    except requests.exceptions.HTTPError as e:
+        logger.error(f"Failed to create title: {e}\nResponse: {response.text}")
+        raise
+    created_id = response.json().get("id")
+    logger.info(f"Created title id: {created_id}")
+    title_obj = CreateTitleResponse(**response.json())
+    try:
+        yield title_obj
+    finally:
+        try:
+            delete_response = api_client.delete(endpoint=f"titles/{created_id}/")
+            delete_response.raise_for_status()
+            logger.info(f"Removed title id: {created_id}")
+        except Exception as e:
+            logger.error(
+                f"Failed to delete title id {created_id}: {e}\nResponse: {getattr(delete_response, 'text', 'no response')}"
+            )
 
 
 @pytest.fixture()
@@ -214,12 +224,9 @@ def setup(auth_token_admin: str, configuration: dict):
 
 
 def prepare_for_tests(api_client: APIClient):
-    global initial_pool_weeks, initial_titles, initial_reservations
+    global initial_pool_weeks, initial_titles
     initial_pool_weeks = get_all_items(api_client, PoolWeeksResponse, "pool-weeks/")
     initial_titles = get_all_items(api_client, TitlesResponse, "titles/")
-    initial_reservations = get_all_items(
-        api_client, ReservationResponse, "reservations/"
-    )
 
     dict_ = {
         "pool-weeks/upload/from-file/": os.path.join("data", "pool_weeks.xlsx"),
@@ -239,12 +246,9 @@ def prepare_for_tests(api_client: APIClient):
 
 
 def clean_after_tests(api_client: APIClient):
-    global after_tests_pool_weeks, after_tests_titles, after_tests_reservations
+    global after_tests_pool_weeks, after_tests_titles
     after_tests_pool_weeks = get_all_items(api_client, PoolWeeksResponse, "pool-weeks/")
     after_tests_titles = get_all_items(api_client, TitlesResponse, "titles/")
-    after_tests_reservations = get_all_items(
-        api_client, ReservationResponse, "reservations/"
-    )
 
     restore_items(
         api_client,
@@ -254,12 +258,6 @@ def clean_after_tests(api_client: APIClient):
     )
     restore_items(
         api_client, endpoint="titles/", initial=initial_titles, after=after_tests_titles
-    )
-    restore_items(
-        api_client,
-        endpoint="reservations/",
-        initial=initial_reservations,
-        after=after_tests_reservations,
     )
 
 
@@ -318,26 +316,45 @@ def restore_items(
             item["accessed_by"] = accessed_by
             customer_name = item["customer"]["name"]
             res = api_client.get("tenants/customers/")
+            res.raise_for_status()
+            customers = res.json()
             item["customer"] = next(
-                (item["id"] for item in res if item.get("name") == customer_name), None
+                (
+                    customer["id"]
+                    for customer in customers
+                    if customer.get("name") == customer_name
+                ),
+                None,
             )
 
     if to_add:
         for item in to_add:
-            del item["id"]
-            response = api_client.post(endpoint=endpoint, json=item)
-            response.raise_for_status()
-            logger.info(f"Created {endpoint} id: {response.json()['id']}")
+            try:
+                del item["id"]
+                response = api_client.post(endpoint=endpoint, data=item)
+                response.raise_for_status()
+                logger.info(f"Created {endpoint} id: {response.json()['id']}")
+            except Exception as e:
+                logger.error(f"Failed to create in {endpoint}: {e}\nPayload: {item}")
 
     if to_update:
         for item in to_update:
             item_id = item["id"]
-            response = api_client.patch(endpoint=f"{endpoint}{item_id}/", json=item)
-            response.raise_for_status()
-            logger.info(f"Updated {endpoint} id: {item_id}")
+            try:
+                response = api_client.patch(endpoint=f"{endpoint}{item_id}/", json=item)
+                response.raise_for_status()
+                logger.info(f"Updated {endpoint} id: {item_id}")
+            except Exception as e:
+                logger.error(
+                    f"Failed to update {endpoint} id {item_id}: {e}\nPayload: {item}"
+                )
+
     if to_delete:
         for item in to_delete:
             item_id = item["id"]
-            response = api_client.delete(endpoint=f"{endpoint}{item_id}/")
-            response.raise_for_status()
-            logger.info(f"Deleted {endpoint} id: {item_id}")
+            try:
+                response = api_client.delete(endpoint=f"{endpoint}{item_id}/")
+                response.raise_for_status()
+                logger.info(f"Deleted {endpoint} id: {item_id}")
+            except Exception as e:
+                logger.error(f"Failed to delete {endpoint} id {item_id}: {e}")

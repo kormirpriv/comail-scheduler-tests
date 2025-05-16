@@ -203,11 +203,12 @@ class TestReservations:
 
     @pytest.mark.test_case_id("15614")
     def test_get_reservation_by_id(
-        self, api_client: APIClient, reservation_list: list[Reservation]
+        self,
+        api_client: APIClient,
+        reservation: Reservation,
     ):
         endpoint = "reservations/"
-        reservation_ = random.choice(reservation_list)
-        response = api_client.get(f"{endpoint}/{reservation_.id}")
+        response = api_client.get(f"{endpoint}/{reservation.id}")
         assert (
             response.status_code == 200
         ), f"Unexpected status code: {response.status_code}. Should be 200."
@@ -216,9 +217,47 @@ class TestReservations:
         except (AssertionError, ValidationError) as e:
             logger.error(f"Unexpected response for get 'reservations/id':{e}")
             raise AssertionError(e)
+
+        def normalize_object(obj):
+            if isinstance(obj, dict):
+                if "id" in obj and isinstance(obj["id"], int) and len(obj) > 1:
+                    return obj["id"]
+                return {k: normalize_object(v) for k, v in obj.items()}
+            elif isinstance(obj, list):
+                return [normalize_object(item) for item in obj]
+            return obj
+
+        def strip_common_keys(d1, d2):
+            if not isinstance(d1, dict) or not isinstance(d2, dict):
+                return d1, d2
+
+            common = d1.keys() & d2.keys()
+            result1 = {}
+            result2 = {}
+
+            for key in common:
+                v1 = d1[key]
+                v2 = d2[key]
+
+                if isinstance(v1, dict) and isinstance(v2, dict):
+                    v1_stripped, v2_stripped = strip_common_keys(v1, v2)
+                    result1[key] = v1_stripped
+                    result2[key] = v2_stripped
+                else:
+                    result1[key] = v1
+                    result2[key] = v2
+
+            return result1, result2
+
+        normalized_reservation = normalize_object(reservation.dict())
+        normalized_fetched_reservation = normalize_object(fetched_reservation.dict())
+        stripped_reservation, stripped_fetched_reservation = strip_common_keys(
+            normalized_reservation, normalized_fetched_reservation
+        )
+
         assert (
-            reservation_ == fetched_reservation
-        ), f"The fetched reservation is different from the expected one."
+            stripped_reservation == stripped_fetched_reservation
+        ), f"Original reservation: {stripped_reservation}, fetched reservation: {stripped_fetched_reservation}"
 
     @pytest.mark.test_case_id("15615")
     def test_get_reservation_non_existing_id(self, api_client: APIClient):

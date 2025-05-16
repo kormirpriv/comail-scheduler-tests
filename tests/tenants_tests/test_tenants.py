@@ -19,6 +19,7 @@ class TestTenants:
     ):
         title_id = title.id
         response_non_enru = api_client_user_non_enru.get(f"titles/{title_id}/")
+
         assert (
             response_non_enru.status_code == 404
         ), f"{response_non_enru.status_code} != 404"

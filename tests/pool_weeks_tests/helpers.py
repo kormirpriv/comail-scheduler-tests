@@ -1,9 +1,14 @@
+import copy
 from datetime import datetime
 
 from faker import Faker
 
-from utils.api_models.pool_weeks_models import PoolWeek
+from tests.conftest import get_all_items
+from utils.api_models.pool_weeks_models import PoolWeek, PoolWeeksResponse
 from tests.helpers import *
+from logging import config, getLogger
+
+logger = getLogger(__name__)
 
 
 def validate_json_response_with_params(
@@ -145,7 +150,7 @@ def pool_week_data_factory() -> dict:
         "created_by": faker.email(),
         "updated_by": faker.email(),
         "pool_type": "MXD",
-        "pool_name": faker.word(),
+        "pool_name": f"pool-{faker.unique.uuid4()[:20]}",
         "pool_job_number": faker.pyint(),
         "newsstand_week": faker.pyint(min_value=1, max_value=54),
         "presort_ready_date": faker.date(),
@@ -157,3 +162,4 @@ def pool_week_data_factory() -> dict:
         "end_in_home_date": faker.date(),
     }
     return data
+

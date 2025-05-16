@@ -4,6 +4,7 @@ import random
 
 import pytest
 from faker import Faker
+import requests
 
 from tests.titles_tests.helpers import title_data_factory
 from utils.api_client import APIClient
@@ -17,13 +18,17 @@ logger = logging.getLogger(__name__)
 def draft_title(api_client: APIClient, titles: Title) -> CreateTitleResponse:
     faker = Faker()
     data = {field: None for field in CreateTitleResponse.__fields__}
-    data["title"] = faker.word()
+    data["title"] = f"test-title-{faker.unique.uuid4()}"
     data["accessed_by"] = titles[0].accessed_by.id
     data["status"] = StatusEnum.DRAFT.value
     customers = api_client.get(endpoint="tenants/customers/")
     data["customer"] = customers.json()[1]["id"]
     response = api_client.post(endpoint="titles/", json=data)
-    response.raise_for_status()
+    try:
+        response.raise_for_status()
+    except requests.exceptions.HTTPError as e:
+        logger.error(f"Failed to create draft title: {e}\nResponse: {response.text}")
+        raise
     logger.info(f"Created title id: {response.json()['id']}")
     try:
         title = CreateTitleResponse(**response.json())

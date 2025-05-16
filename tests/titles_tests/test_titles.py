@@ -358,7 +358,9 @@ class TestTitles:
         data["accessed_by"] = titles[0].accessed_by.id
         customers = api_client.get(endpoint="tenants/customers/")
         data["customer"] = customers.json()[1]["id"]
+        data["title"] = f"test-title-{faker.unique.uuid4()}"
         response = api_client.put(endpoint=f"titles/{title.id}/", data=data)
+        logger.info(response.text)
         assert (
             response.status_code == 200
         ), f"Unexpected status code: {response.status_code}"

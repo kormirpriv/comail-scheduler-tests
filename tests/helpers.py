@@ -1,8 +1,13 @@
+from logging import getLogger
 from typing import Type, Set, TypeVar
+
+from faker import Faker
 from pydantic import BaseModel, ValidationError
 from utils.api_client import APIClient  # Assuming APIClient is defined elsewhere
+from utils.api_models.titles_models import TitlesResponse
 
 T = TypeVar("T", bound=BaseModel)
+logger = getLogger(__name__)
 
 
 def validate_search(response, search_term: str, fields_to_check) -> list[str]:
@@ -83,6 +88,7 @@ def validate_pagination(
     errors: list[str] = []
     seen_ids: Set[str] = set()
     next_url = endpoint
+    i = 0
 
     while next_url:
 
@@ -101,11 +107,15 @@ def validate_pagination(
 
         current_ids = {item.id for item in response_data.results}
         if current_ids & seen_ids:
+            logger.info(
+                f"Current ids: {current_ids}, seen_ids: {seen_ids}, page: {i}, common: {current_ids & seen_ids}"
+            )
             errors.append(f"Duplicate results found on page with URL {next_url}")
         seen_ids.update(current_ids)
 
         next_url = response_data.next
         api_client.base_url = next_url
+        i += 1
 
     return errors
 

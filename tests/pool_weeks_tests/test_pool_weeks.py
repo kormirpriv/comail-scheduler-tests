@@ -290,8 +290,7 @@ class TestPoolWeeks:
         ), "The pool week is different from the expected one."
 
     def test_put_pool_week(self, api_client: APIClient, pool_week: PoolWeek):
-        pool_week_data = pool_week_data_factory()
-        data = copy.deepcopy(pool_week_data)
+        data = pool_week_data_factory()
         response = api_client.put(endpoint=f"/pool-weeks/{pool_week.id}/", data=data)
         assert response.status_code == 200
         try:
