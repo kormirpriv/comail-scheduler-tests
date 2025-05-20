@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 titles: list[Title] = []
 created_title: Title | None = None
 pool_weeks: list[PoolWeek] = []
+created_pool_week: PoolWeek | None = None
 reservations: list[ReservationShort] = []
 reservation_notes: list[ReservationNote] = []
 reservation_files: list[ReservationFile] = []
@@ -46,6 +47,9 @@ def on_locust_init(environment, **kwargs):
     # Pool weeks
     global pool_weeks
     pool_weeks = creator.get_pool_weeks()
+
+    global created_pool_week
+    created_pool_week = creator.create_pool_week()
 
     # Titles
     global titles
@@ -96,4 +100,5 @@ def cleanup_shared_data(environment, **kwargs):
     )
     deleter.add("reservations/", created_reservation, label="Reservation")
     deleter.add("titles/", created_title, label="Title")
+    deleter.add("pool-weeks/", created_pool_week, label="Pool Weeks")
     deleter.execute()

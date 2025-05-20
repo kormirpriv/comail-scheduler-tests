@@ -162,4 +162,3 @@ def pool_week_data_factory() -> dict:
         "end_in_home_date": faker.date(),
     }
     return data
-

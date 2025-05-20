@@ -12,6 +12,8 @@ from utils.api_models.reservations_models import (
     ReservationNote,
     ReservationFile,
 )
+from tests.pool_weeks_tests.helpers import pool_week_data_factory
+
 from utils.api_models.titles_models import Title, CreateTitleResponse
 
 logger = logging.getLogger(__name__)
@@ -44,6 +46,7 @@ class ResourceCreator:
             )
         else:
             resp = self.client.post(endpoint, json=data, headers=self.headers)
+
         resp.raise_for_status()
         logger.info(
             f"Created resource type: {model.__name__} with id: {resp.json().get('id')}"
@@ -74,6 +77,10 @@ class ResourceCreator:
         reservation_data["title"] = title_id
         reservation_data["pool_week"] = pool_week_id
         return self.create("reservations/", reservation_data, ReservationShort)
+
+    def create_pool_week(self, *args, **kwargs) -> PoolWeek:
+        pool_week_data = pool_week_data_factory()
+        return self.create("pool-weeks/", pool_week_data, PoolWeek)
 
     def fetch_reservation_notes(self) -> list[ReservationNote]:
         return self.fetch("reservations/notes/", ReservationNote)
