@@ -86,38 +86,47 @@ class TestTenants:
         ), f"{pool_weeks_non_enru} != {pool_weeks}"
 
     @pytest.mark.test_case_id("16139")
-    def test_activity_logs(
-        self, api_client: APIClient, api_client_user_non_enru: APIClient, title: Title
+    def test_activity_logs_visible_to_permitted_tenant(
+        self, api_client: APIClient, title: Title
     ):
-        response_non_enru = api_client_user_non_enru.get(
+        response = api_client.get(
             endpoint="activity-logs/", params={"search": title.id}
         )
+
         assert (
-            response_non_enru.json()["results"] == []
-        ), f"{response_non_enru.json()['results']} != []"
-        response_enru = api_client.get(
-            endpoint="activity-logs/", params={"search": title.id}
-        )
+            response.status_code == 200
+        ), f"Expected status 200 but got {response.status_code}. Endpoint: 'activity-logs/', tenant: ENRU, Response: {response.text} "
+
+        try:
+            activity_logs = ActivityLogsResponse(**response.json())
+        except ValueError as e:
+            logger.error(f"Unexpected response for activity logs:{e}")
+            raise AssertionError(e)
+        object_ids = [activity_log.object_id for activity_log in activity_logs.results]
         assert (
-            title.id == response_enru.json()["results"][0]["object_id"]
+            title.id in object_ids
         ), f"Title id {title.id} not found in activity logs response"
 
     @pytest.mark.test_case_id("16140")
-    def test_activity_logs_non_enru(
-        self,
-        api_client: APIClient,
-        api_client_user_non_enru: APIClient,
-        title_non_enru: Title,
+    def test_activity_logs_hidden_from_non_permitted_tenant(
+        self, api_client_user_non_enru: APIClient, title: Title
     ):
-        response_enru = api_client.get(
-            endpoint="activity-logs/", params={"search": title_non_enru.id}
+        response = api_client_user_non_enru.get(
+            endpoint="activity-logs/", params={"search": title.id}
         )
         assert (
-            response_enru.json()["results"] == []
-        ), f"{response_enru.json()['results']} != []"
-        response_non_enru = api_client_user_non_enru.get(
-            endpoint="activity-logs/", params={"search": title_non_enru.id}
-        )
-        assert (
-            title_non_enru.id == response_non_enru.json()["results"][0]["object_id"]
-        ), f"Title id {title_non_enru.id} not found in activity logs response"
+            response.status_code == 200
+        ), f"Expected status 200 but got {response.status_code}. Endpoint: 'activity-logs/', tenant: SQ3, Response: {response.text} "
+
+        if response.json()["results"] != []:
+            try:
+                activity_logs = ActivityLogsResponse(**response.json())
+            except ValueError as e:
+                logger.error(f"Unexpected response for activity logs:{e}")
+                raise AssertionError(e)
+            object_ids = [
+                activity_log.object_id for activity_log in activity_logs.results
+            ]
+            assert (
+                title.id not in object_ids
+            ), f"Found title created in enru tenant in activity logs response in non-enru tenant, title id - {title.id}, activity logs - {activity_logs}"

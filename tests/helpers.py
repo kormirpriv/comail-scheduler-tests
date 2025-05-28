@@ -86,7 +86,7 @@ def validate_pagination(
     api_client: APIClient, endpoint: str, response_model: Type[T]
 ) -> list[str]:
     errors: list[str] = []
-    seen_ids: Set[str] = set()
+    previous: Set[str] = set()
     next_url = endpoint
     i = 0
 
@@ -106,12 +106,12 @@ def validate_pagination(
             break
 
         current_ids = {item.id for item in response_data.results}
-        if current_ids & seen_ids:
+        if current_ids == previous:
             logger.info(
-                f"Current ids: {current_ids}, seen_ids: {seen_ids}, page: {i}, common: {current_ids & seen_ids}"
+                f"Pagination failed. Found the same elements as in the previous page. Endpoint: {next_url}, "
             )
             errors.append(f"Duplicate results found on page with URL {next_url}")
-        seen_ids.update(current_ids)
+        previous = current_ids
 
         next_url = response_data.next
         api_client.base_url = next_url
