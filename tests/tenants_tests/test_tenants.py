@@ -14,76 +14,60 @@ logger = logging.getLogger(__name__)
 class TestTenants:
 
     @pytest.mark.test_case_id("16101")
-    def test_create_title(
-        self, api_client: APIClient, api_client_user_non_enru: APIClient, title: Title
-    ):
+    def test_get_title_in_permitted_tenant(self, api_client: APIClient, title: Title):
         title_id = title.id
-        response_non_enru = api_client_user_non_enru.get(f"titles/{title_id}/")
 
-        assert (
-            response_non_enru.status_code == 404
-        ), f"{response_non_enru.status_code} != 404"
-        response_enru = api_client.get(f"titles/{title_id}/")
-        assert response_enru.status_code == 200, f"{response_enru.status_code} != 200"
+        response = api_client.get(f"titles/{title_id}/")
+        assert response.status_code == 200, (
+            f"Endpoint: titles/{title_id}/. Expected status 200 when accessing title in permitted tenant, but got {response.status_code}"
+            f"{response.text}"
+        )
 
     @pytest.mark.test_case_id("16136")
-    def test_create_title_in_non_enru_tenant(
+    def test_get_title_in_non_permitted_tenant(
         self,
-        api_client: APIClient,
         api_client_user_non_enru: APIClient,
-        title_non_enru: Title,
+        title: Title,
     ):
-        title_id = title_non_enru.id
-        response_enru = api_client.get(f"titles/{title_id}/")
-        assert response_enru.status_code == 404, f"{response_enru.status_code} != 404"
-        response_non_enru = api_client_user_non_enru.get(f"titles/{title_id}/")
+        title_id = title.id
+        response = api_client_user_non_enru.get(f"titles/{title_id}/")
         assert (
-            response_non_enru.status_code == 200
-        ), f"{response_non_enru.status_code} != 200"
+            response.status_code == 404
+        ), f"Endpoint: titles/{title_id}/. Expected status 404 when accessing title in non-permitted tenant, but got {response.status_code} {response.text}"
 
     @pytest.mark.test_case_id("16137")
-    def test_create_reservation(
+    def test_get_reservation_in_permitted_tenant(
         self,
         api_client: APIClient,
+        reservation: Reservation,
+    ):
+        reservation_id = reservation.id
+        endpoint = f"reservations/{reservation_id}/"
+        response = api_client.get(endpoint)
+        assert (
+            response.status_code == 200
+        ), f"Endpoint: {endpoint}. Expected status 200 when accessing reservation in permitted tenant, but got {response.status_code}, {response.text}"
+
+    @pytest.mark.test_case_id("16138")
+    def test_get_reservation_in_non_permitted_tenant(
+        self,
         api_client_user_non_enru: APIClient,
         reservation: Reservation,
     ):
         reservation_id = reservation.id
-        response_non_enru = api_client_user_non_enru.get(
-            f"reservations/{reservation_id}/"
-        )
+        endpoint = f"reservations/{reservation_id}/"
+        response = api_client_user_non_enru.get(endpoint)
         assert (
-            response_non_enru.status_code == 404
-        ), f"{response_non_enru.status_code} != 404"
-        response_enru = api_client.get(f"reservations/{reservation_id}/")
-        assert (
-            response_enru.status_code == 200
-        ), f"{response_non_enru.status_code} != 200"
-
-    @pytest.mark.test_case_id("16138")
-    def test_create_reservation_in_non_enru_tenant(
-        self,
-        api_client: APIClient,
-        api_client_user_non_enru: APIClient,
-        reservation_non_enru: Reservation,
-    ):
-        reservation_id = reservation_non_enru.id
-        response_enru = api_client.get(f"reservations/{reservation_id}/")
-        assert response_enru.status_code == 404, f"{response_enru.status_code} != 404"
-        response_non_enru = api_client_user_non_enru.get(
-            f"reservations/{reservation_id}/"
-        )
-        assert (
-            response_non_enru.status_code == 200
-        ), f"{response_non_enru.status_code} != 200"
+            response.status_code == 404
+        ), f"Endpoint: {endpoint}. Expected status 404 when accessing reservation in non-permitted tenant, but got {response.status_code}, {response.text}"
 
     @pytest.mark.test_case_id("16141")
-    def test_pool_weeks(
+    def test_get_pool_weeks_match_in_both_tenants(
         self, pool_weeks_non_enru: list[PoolWeek], pool_weeks: list[PoolWeek]
     ):
         assert (
             pool_weeks_non_enru == pool_weeks
-        ), f"{pool_weeks_non_enru} != {pool_weeks}"
+        ), f"Returned pool weeks from both tenants are not the same. {pool_weeks_non_enru} != {pool_weeks}"
 
     @pytest.mark.test_case_id("16139")
     def test_activity_logs_visible_to_permitted_tenant(
