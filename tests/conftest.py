@@ -204,7 +204,7 @@ def reservation(
     except Exception as e:
         logger.error(e)
     finally:
-        api_client.delete(endpoint=f"reservations/{response.json()['id']}")
+        api_client.delete(endpoint=f"reservations/{response.json()['id']}/")
         response.raise_for_status()
         logger.info(f"Removed reservation id: {response.json()['id']}")
 

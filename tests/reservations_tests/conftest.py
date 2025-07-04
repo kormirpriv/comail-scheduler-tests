@@ -5,6 +5,7 @@ import os
 import string
 import random
 import pytest
+from pydantic import ValidationError
 
 from tests.reservations_tests.helper import reservation_data_factory
 from utils.api_client import APIClient
@@ -15,6 +16,10 @@ from utils.api_models.reservations_models import (
     ReservationResponse,
     ReservationNote,
     ReservationFile,
+)
+from utils.api_models.reservation_import_models import (
+    ReservationImportResponse,
+    ReservationImport,
 )
 from utils.api_models.titles_models import Title
 
@@ -76,3 +81,28 @@ def reservation_list(api_client: APIClient) -> list[Reservation]:
     response.raise_for_status()
     reservations = ReservationResponse(**response.json()).results
     return reservations
+
+
+@pytest.fixture()
+def reservation_import_file(admin_api_client: APIClient) -> ReservationImport:
+    filepath = os.path.join("data", "reservation_data.xlsx")
+
+    with open(filepath, "rb") as f:
+        file = {"file_uploaded": f}
+        response = admin_api_client.post("reservations/upload/from-file/", files=file)
+
+    response = admin_api_client.get(
+        "reservations/import-files/", params={"order_by": "-created_date"}
+    )
+
+    try:
+        import_file = ReservationImportResponse(**response.json())
+        yield import_file.results[0]
+    except Exception as e:
+        logger.error(e)
+    finally:
+        response = admin_api_client.post(
+            f"reservations/import-files/{import_file.results[0].id}/reject/"
+        )
+        response.raise_for_status()
+        logger.info(f"Removed import reservation file id: {import_file.results[0].id}")

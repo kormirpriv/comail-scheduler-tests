@@ -7,6 +7,10 @@ from tests.helpers import (
     validate_order_by,
 )
 from utils.api_models.reservations_models import Reservation, ReservationStatus
+from utils.api_models.reservation_import_models import (
+    ReservationImport,
+    ReservationImportResponse,
+)
 
 
 export_file_column_names = [
@@ -92,6 +96,37 @@ def validate_json_response_with_params(
                 "quantity": lambda item: item.quantity,
                 "updated_date": lambda item: item.updated_date,
                 "id": lambda item: item.id,
+            },
+        )
+        if order_by_validation:
+            errors.append(order_by_validation)
+
+    return errors
+
+
+def validate_json_import_files_response_with_params(
+    reservations: list[ReservationImport], params: dict
+) -> list[str]:
+
+    errors = []
+
+    if "page_size" in params:
+        page_size_validation = validate_page_size(
+            response=reservations, page_size=params["page_size"]
+        )
+        if page_size_validation:
+            errors.append(page_size_validation)
+    if "order_by" in params:
+        order_by_validation = validate_order_by(
+            response=reservations,
+            order_by=params["order_by"],
+            field_extractors={
+                "filename": lambda item: item.filename,
+                "number_of_reservations": lambda item: item.number_of_reservations,
+                "created_by": lambda item: item.created_by,
+                "created_date": lambda item: item.created_date,
+                "approved_by": lambda item: item.approved_by,
+                "approved_date": lambda item: item.approved_date,
             },
         )
         if order_by_validation:

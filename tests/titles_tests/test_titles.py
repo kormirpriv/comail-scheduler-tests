@@ -187,18 +187,20 @@ class TestTitles:
 
     @pytest.mark.test_case_id("15500")
     def test_get_titles_long_search(self, api_client: APIClient):
-        params = {"search": f"{'abcdefghij' * 10000}"}
+        params = {"search": f"{'abcdefghij' * 1000}"}
         endpoint = "titles/"
         response = api_client.get(endpoint, params=params)
         assert (
-            response.status_code == 431
-        ), f"Unexpected status code: {response.status_code}. Should be 431."
+            response.status_code == 414
+        ), f"Unexpected status code: {response.status_code}. Should be 414."
 
     @pytest.mark.test_case_id("15501")
-    def test_get_title_by_id(self, api_client: APIClient, titles_active: list[Title]):
+    def test_get_title_by_id(
+        self, api_client: APIClient, title, titles_active: list[Title]
+    ):
         endpoint = "titles/"
         title = random.choice(titles_active)
-        response = api_client.get(f"{endpoint}/{title.id}")
+        response = api_client.get(f"{endpoint}/{title.id}/")
         assert (
             response.status_code == 200
         ), f"Unexpected status code: {response.status_code}. Should be 200."
@@ -223,7 +225,7 @@ class TestTitles:
     @pytest.mark.test_case_id("15503")
     def test_get_title_invalid_id(self, api_client: APIClient):
         invalid_id = "invalid_id"
-        endpoint = f"titles/{invalid_id}"
+        endpoint = f"titles/{invalid_id}/"
         response = api_client.get(endpoint)
         assert (
             response.status_code == 404

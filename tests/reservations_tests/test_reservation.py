@@ -207,8 +207,8 @@ class TestReservations:
         api_client: APIClient,
         reservation: Reservation,
     ):
-        endpoint = "reservations/"
-        response = api_client.get(f"{endpoint}/{reservation.id}")
+
+        response = api_client.get(f"reservations/{reservation.id}/")
         assert (
             response.status_code == 200
         ), f"Unexpected status code: {response.status_code}. Should be 200."
@@ -329,7 +329,7 @@ class TestReservations:
         assert (
             response.json()["status"] == ReservationStatus.CANCELED.value
         ), f"Status is {response.json()['status']} instead of {ReservationStatus.CANCELED.value}"
-        response = api_client.get(f"reservations/{reservation.id}")
+        response = api_client.get(f"reservations/{reservation.id}/")
         assert (
             response.json()["status"] == ReservationStatus.CANCELED.value
         ), f"Status is {response.json()['status']} instead of {ReservationStatus.CANCELED.value}"
@@ -369,7 +369,7 @@ class TestReservations:
             ):
                 reservation.status = status
                 data = reservation.model_dump()
-                response = api_client.put(
+                response = api_client.patch(
                     endpoint=f"reservations/{reservation.id}/",
                     data=data,
                 )

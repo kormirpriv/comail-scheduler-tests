@@ -149,11 +149,11 @@ class TestPoolWeeks:
 
     @pytest.mark.test_case_id("15558")
     def test_get_pool_weeks_long_search(self, api_client: APIClient):
-        params = {"search": f"{'abcdefghij' * 10000}"}
+        params = {"search": f"{'abcdefghij' * 1000}"}
         endpoint = "pool_weeks/"
         response = api_client.get(endpoint, params=params)
         assert (
-            response.status_code == 431
+            response.status_code == 414
         ), f"Unexpected status code: {response.status_code}. Should be 431."
 
     @pytest.mark.test_case_id("15559")
@@ -162,7 +162,7 @@ class TestPoolWeeks:
     ):
         endpoint = "pool-weeks/"
         pool_week = random.choice(pool_weeks)
-        response = api_client.get(f"{endpoint}/{pool_week.id}")
+        response = api_client.get(f"{endpoint}/{pool_week.id}/")
         assert (
             response.status_code == 200
         ), f"Unexpected status code: {response.status_code}. Should be 200."

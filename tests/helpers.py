@@ -1,5 +1,6 @@
 from logging import getLogger
 from typing import Type, Set, TypeVar
+import re
 
 from faker import Faker
 from pydantic import BaseModel, ValidationError
@@ -73,10 +74,21 @@ def validate_order_by(response, order_by: str, field_extractors) -> list[str]:
     except AttributeError as e:
         return [f"Error extracting values for field '{order_by}': {e}"]
 
-    # Validate sorting
-    if values != sorted(
-        values, key=lambda x: str(x).replace("-", "").replace(" ", "").lower()
-    ):
+    sorted_values = sorted(
+        values,
+        key=lambda s: (
+            0 if str(s).strip() == '' else
+            1 if str(s).isdigit() else
+            2 if re.match(r"^\d", str(s)) else
+            3,
+            [
+                int(t) if t.isdigit() else t
+                for t in re.split(r"(\d+)", re.sub(r"[-_ ]", "", str(s)).lower())
+            ]
+        )
+    )
+
+    if values != sorted_values:
         return [f"Order by {order_by} failed. Items are not sorted."]
 
     return []
@@ -88,11 +100,11 @@ def validate_pagination(
     errors: list[str] = []
     previous: Set[str] = set()
     next_url = endpoint
-    i = 0
+    i = 1
 
     while next_url:
 
-        response = api_client.get(next_url if next_url == endpoint else "")
+        response = api_client.get(endpoint=endpoint, params={"page": i})
         if response.status_code != 200:
             errors.append(
                 f"Request to {next_url} failed with status {response.status_code}"
@@ -114,7 +126,7 @@ def validate_pagination(
         previous = current_ids
 
         next_url = response_data.next
-        api_client.base_url = next_url
+
         i += 1
 
     return errors
