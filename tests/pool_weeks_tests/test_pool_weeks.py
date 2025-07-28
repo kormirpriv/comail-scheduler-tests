@@ -1,7 +1,5 @@
-import copy
 import logging
 import random
-import time
 from io import BytesIO
 from zipfile import ZipFile
 
@@ -68,7 +66,7 @@ class TestPoolWeeks:
 
         try:
             pool = PoolWeeksResponse(**response.json())
-            assert pool.results != [], f"Empty pool weeks"
+            assert pool.results != [], "Empty pool weeks"
         except (AssertionError, ValidationError) as e:
             logger.error(f"Unexpected response for title:{e}")
             raise AssertionError(e)
@@ -145,7 +143,7 @@ class TestPoolWeeks:
         assert (
             response.status_code == 200
         ), f"Unexpected status code: {response.status_code}. Should be 200."
-        assert response.json()["results"] == [], f"Results are not empty"
+        assert response.json()["results"] == [], "Results are not empty"
 
     @pytest.mark.test_case_id("15558")
     def test_get_pool_weeks_long_search(self, api_client: APIClient):
@@ -163,6 +161,7 @@ class TestPoolWeeks:
         endpoint = "pool-weeks/"
         pool_week = random.choice(pool_weeks)
         response = api_client.get(f"{endpoint}/{pool_week.id}/")
+        print(response.url)
         assert (
             response.status_code == 200
         ), f"Unexpected status code: {response.status_code}. Should be 200."
@@ -173,7 +172,7 @@ class TestPoolWeeks:
             raise AssertionError(e)
         assert (
             pool_week == fetched_pool_week
-        ), f"The fetched pool week is different from the expected one."
+        ), "The fetched pool week is different from the expected one."
 
     @pytest.mark.test_case_id("15560")
     def test_get_pool_week_non_existing_id(self, api_client: APIClient):
@@ -291,6 +290,9 @@ class TestPoolWeeks:
 
     def test_put_pool_week(self, api_client: APIClient, pool_week: PoolWeek):
         data = pool_week_data_factory()
+        print(data["group"])
+        data["group"] = pool_week.group
+        data["pool_start"] = pool_week.pool_start
         response = api_client.put(endpoint=f"/pool-weeks/{pool_week.id}/", data=data)
         assert response.status_code == 200
         try:
@@ -311,7 +313,7 @@ class TestPoolWeeks:
         )
         assert (
             filtered_pool_week_response == data
-        ), f"The pool week is different from the expected one."
+        ), "The pool week is different from the expected one."
 
     def test_patch_pool_week(self, api_client: APIClient, pool_week: PoolWeek):
         data = {"pool_type": "POL"}

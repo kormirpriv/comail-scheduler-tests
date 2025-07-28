@@ -1,5 +1,11 @@
 from typing import List
-from pydantic import BaseModel
+from pydantic import BaseModel, conint
+
+
+class PoolWeekGroup(BaseModel):
+    id: int
+    year: conint(ge=1970, le=2100)
+    week: conint(ge=0, le=53)
 
 
 class PoolWeek(BaseModel):
@@ -19,6 +25,7 @@ class PoolWeek(BaseModel):
     end_date: str
     start_in_home_date: str
     end_in_home_date: str
+    group: int
 
 
 class PoolWeeksResponse(BaseModel):
