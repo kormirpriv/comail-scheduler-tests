@@ -158,10 +158,9 @@ class TestPoolWeeks:
     def test_get_pool_week_by_id(
         self, api_client: APIClient, pool_weeks: list[PoolWeek]
     ):
-        endpoint = "pool-weeks/"
+        endpoint = "pool-weeks"
         pool_week = random.choice(pool_weeks)
         response = api_client.get(f"{endpoint}/{pool_week.id}/")
-        print(response.url)
         assert (
             response.status_code == 200
         ), f"Unexpected status code: {response.status_code}. Should be 200."

@@ -21,8 +21,12 @@ def draft_title(api_client: APIClient, titles: Title) -> CreateTitleResponse:
     data["title"] = f"test-title-{faker.unique.uuid4()}"
     data["accessed_by"] = titles[0].accessed_by.id
     data["status"] = StatusEnum.DRAFT.value
+    data["plant"] = titles[0].accessed_by.id
     customers = api_client.get(endpoint="tenants/customers/")
     data["customer"] = customers.json()[1]["id"]
+    # TODO  remove data['orogin'] = 'enru' after fix implementation
+    data["origin"] = "enru"
+
     response = api_client.post(endpoint="titles/", json=data)
     try:
         response.raise_for_status()

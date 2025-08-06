@@ -103,8 +103,8 @@ class TestReservations:
             {"page": 2},
             {"page_size": 30},
             {"search": "25MXD"},
-            {"search": "25MXD04", "order_by": "title__customer__name"},
-            {"search": "25MXD04", "order_by": "title__customer__name", "page_size": 12},
+            {"search": "25MXD", "order_by": "title__customer__name"},
+            {"search": "25MXD", "order_by": "title__customer__name", "page_size": 12},
         ],
     )
     @pytest.mark.test_case_id("15293")

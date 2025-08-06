@@ -82,7 +82,7 @@ class TestTitles:
     @pytest.mark.parametrize(
         "params",
         [
-            {"search": "EMEDCO"},
+            {"search": "HARD"},
             {"order_by": "customer__name"},
             {"order_by": "alpha_code"},
             {"order_by": "mail_class"},
@@ -90,16 +90,16 @@ class TestTitles:
             {"status": "Active"},
             {"page": 2},
             {"page_size": 30},
-            {"search": "EBG", "status": "Active"},
-            {"search": "Marketing_Mail", "order_by": "customer__name"},
-            {"search": "COSTCO", "order_by": "title", "page_size": 12},
+            {"search": "FIS", "status": "Active"},
+            {"search": "ACCESS INTELLIGENCE", "order_by": "customer__name"},
+            {"search": "CHEMICAL ENGINEERING", "order_by": "title", "page_size": 12},
             {
-                "search": "Quad Martinsburg",
+                "search": "ACCESS INTELLIGENCE",
                 "order_by": "customer__name",
                 "page_size": 17,
                 "status": "Active",
             },
-            {"search": "MEDIA HORIZONS INC"},
+            {"search": "ACCESS INTELLIGENCE LLC"},
         ],
     )
     @pytest.mark.test_case_id("15472")
