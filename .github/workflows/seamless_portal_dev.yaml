@@ -14,26 +14,6 @@ on:
         options:
           - development
           - testing
-      titles:
-        type: boolean
-        default: true
-        description: 'Run tests for tiltles'
-      pool_weeks:
-        type: boolean
-        default: false
-        description: 'Run tests for pool_weeks'
-      reservations:
-        type: boolean
-        default: false
-        description: 'Run tests for reservations'
-      activity_logs:
-        type: boolean
-        default: false
-        description: 'Run tests for activity logs'
-      tenants:
-        type: boolean
-        default: false
-        description: 'Run tests for tenants'
 jobs:
   SeamlessPortal:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.titles }}
