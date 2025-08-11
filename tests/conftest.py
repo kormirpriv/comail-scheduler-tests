@@ -118,7 +118,9 @@ def auth_token_admin(configuration: dict) -> str:
 
 @pytest.fixture
 def api_client(configuration: dict, auth_token_user: str) -> APIClient:
-    return APIClient(base_url=configuration["api"]["url"], token=auth_token_user)
+    return APIClient(
+        base_url=configuration["api"]["co_mail_url"], token=auth_token_user
+    )
 
 
 @pytest.fixture
@@ -126,13 +128,15 @@ def api_client_user_non_enru(
     configuration: dict, auth_token_user_non_enru: str
 ) -> APIClient:
     return APIClient(
-        base_url=configuration["api"]["url"], token=auth_token_user_non_enru
+        base_url=configuration["api"]["co_mail_url"], token=auth_token_user_non_enru
     )
 
 
 @pytest.fixture
 def admin_api_client(configuration: dict, auth_token_admin: str) -> APIClient:
-    return APIClient(base_url=configuration["api"]["url"], token=auth_token_admin)
+    return APIClient(
+        base_url=configuration["api"]["co_mail_url"], token=auth_token_admin
+    )
 
 
 @pytest.fixture()
@@ -216,7 +220,7 @@ def pytest_runtest_logstart(nodeid, location):
 @pytest.fixture(scope="session", autouse=True)
 def setup(auth_token_admin: str, configuration: dict):
     admin_api_client = APIClient(
-        base_url=configuration["api"]["url"], token=auth_token_admin
+        base_url=configuration["api"]["co_mail_url"], token=auth_token_admin
     )
     prepare_for_tests(admin_api_client)
     yield

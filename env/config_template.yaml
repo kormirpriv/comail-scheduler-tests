@@ -6,7 +6,8 @@ devops:
   scope: ${DEVOPS_CLIENT_SCOPE}
   test_plan_id: ${TEST_PLAN_ID}
 api:
-  url: ${API_BASE_URL}
+  co_mail_url: ${COMAIL_API_BASE_URL}
+  seamless_url: ${SEAMLESS_API_BASE_URL}
 token_auth:
   token_url: ${ROPC_SPN_URL}
   user_manager_url: ${USER_MANAGER_URL}

@@ -66,7 +66,7 @@ jobs:
           ROPC_SPN_SCOPE: ${{vars.ROPC_SPN_SCOPE}}
           USER_MANAGER_URL: ${{vars.USER_MANAGER_URL}}
 
-          API_BASE_URL: ${{vars.API_BASE_URL}}
+          COMAIL_API_BASE_URL: ${{vars.COMAIL_API_BASE_URL}}
 
         run: |
           envsubst < env/config_template.yaml > env/config.yaml
@@ -106,7 +106,7 @@ jobs:
           ROPC_SPN_SCOPE: ${{vars.ROPC_SPN_SCOPE}}
           USER_MANAGER_URL: ${{vars.USER_MANAGER_URL}}
 
-          API_BASE_URL: ${{vars.API_BASE_URL}}
+          COMAIL_API_BASE_URL: ${{vars.COMAIL_API_BASE_URL}}
 
         run: |
           envsubst < env/config_template.yaml > env/config.yaml
@@ -146,7 +146,7 @@ jobs:
           ROPC_SPN_SCOPE: ${{vars.ROPC_SPN_SCOPE}}
           USER_MANAGER_URL: ${{vars.USER_MANAGER_URL}}
 
-          API_BASE_URL: ${{vars.API_BASE_URL}}
+          COMAIL_API_BASE_URL: ${{vars.COMAIL_API_BASE_URL}}
 
         run: |
           envsubst < env/config_template.yaml > env/config.yaml
@@ -185,7 +185,7 @@ jobs:
           ROPC_SPN_URL: ${{vars.ROPC_SPN_URL}}
           ROPC_SPN_SCOPE: ${{vars.ROPC_SPN_SCOPE}}
           USER_MANAGER_URL: ${{vars.USER_MANAGER_URL}}
-          API_BASE_URL: ${{vars.API_BASE_URL}}
+          COMAIL_API_BASE_URL: ${{vars.COMAIL_API_BASE_URL}}
 
         run: |
           envsubst < env/config_template.yaml > env/config.yaml
@@ -226,7 +226,7 @@ jobs:
           ROPC_SPN_URL: ${{vars.ROPC_SPN_URL}}
           ROPC_SPN_SCOPE: ${{vars.ROPC_SPN_SCOPE}}
           USER_MANAGER_URL: ${{vars.USER_MANAGER_URL}}
-          API_BASE_URL: ${{vars.API_BASE_URL}}
+          COMAIL_API_BASE_URL: ${{vars.COMAIL_API_BASE_URL}}
 
         run: |
           envsubst < env/config_template.yaml > env/config.yaml
