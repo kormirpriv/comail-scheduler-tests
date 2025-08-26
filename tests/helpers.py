@@ -77,15 +77,16 @@ def validate_order_by(response, order_by: str, field_extractors) -> list[str]:
     sorted_values = sorted(
         values,
         key=lambda s: (
-            0 if str(s).strip() == '' else
-            1 if str(s).isdigit() else
-            2 if re.match(r"^\d", str(s)) else
-            3,
+            (
+                0
+                if str(s).strip() == ""
+                else 1 if str(s).isdigit() else 2 if re.match(r"^\d", str(s)) else 3
+            ),
             [
                 int(t) if t.isdigit() else t
                 for t in re.split(r"(\d+)", re.sub(r"[-_ ]", "", str(s)).lower())
-            ]
-        )
+            ],
+        ),
     )
 
     if values != sorted_values:

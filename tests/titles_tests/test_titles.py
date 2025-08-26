@@ -39,7 +39,7 @@ class TestTitles:
 
     @pytest.mark.test_case_id("15282")
     def test_upload_titles(self, api_client: APIClient):
-        filepath = os.path.join("data", "Customer_Data_Master_correct_mail_class.xlsx")
+        filepath = os.path.join("data", "customer_data_master.xlsx")
         endpoint = "titles/upload/from-file/"
 
         with open(filepath, "rb") as f:
@@ -82,7 +82,7 @@ class TestTitles:
     @pytest.mark.parametrize(
         "params",
         [
-            {"search": "HARD"},
+            {"search": "HOUSE"},
             {"order_by": "customer__name"},
             {"order_by": "alpha_code"},
             {"order_by": "mail_class"},
@@ -90,16 +90,16 @@ class TestTitles:
             {"status": "Active"},
             {"page": 2},
             {"page_size": 30},
-            {"search": "FIS", "status": "Active"},
-            {"search": "ACCESS INTELLIGENCE", "order_by": "customer__name"},
-            {"search": "CHEMICAL ENGINEERING", "order_by": "title", "page_size": 12},
+            {"search": "OLD", "status": "Active"},
+            {"search": "title", "order_by": "customer__name"},
+            {"search": "CROWN", "order_by": "title", "page_size": 12},
             {
-                "search": "ACCESS INTELLIGENCE",
+                "search": "ARAMARK",
                 "order_by": "customer__name",
                 "page_size": 17,
                 "status": "Active",
             },
-            {"search": "ACCESS INTELLIGENCE LLC"},
+            {"search": "llc"},
         ],
     )
     @pytest.mark.test_case_id("15472")

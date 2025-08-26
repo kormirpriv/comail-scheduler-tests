@@ -71,7 +71,7 @@ class TitleApiUser(FastHttpUser):
 
     @task
     def test_upload_titles(self):
-        filepath = os.path.join("data", "Customer_Data_Master_correct_mail_class.xlsx")
+        filepath = os.path.join("data", "customer_data_master.xlsx")
         endpoint = "titles/upload/from-file/"
 
         with open(filepath, "rb") as f:

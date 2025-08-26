@@ -234,9 +234,7 @@ def prepare_for_tests(api_client: APIClient):
 
     dict_ = {
         "pool-weeks/upload/from-file/": os.path.join("data", "pool_weeks.xlsx"),
-        "titles/upload/from-file/": os.path.join(
-            "data", "Customer_Data_Master_correct_mail_class.xlsx"
-        ),
+        "titles/upload/from-file/": os.path.join("data", "customer_data_master.xlsx"),
     }
 
     for endpoint, file in dict_.items():

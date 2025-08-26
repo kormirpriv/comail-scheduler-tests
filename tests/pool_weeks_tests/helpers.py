@@ -160,6 +160,6 @@ def pool_week_data_factory() -> dict:
         "end_date": faker.date(),
         "start_in_home_date": faker.date(),
         "end_in_home_date": faker.date(),
-        "group": faker.pyint(min_value=1, max_value=52)
+        "group": faker.pyint(min_value=1, max_value=52),
     }
     return data
