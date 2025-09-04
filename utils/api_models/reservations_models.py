@@ -36,6 +36,8 @@ class Reservation(BaseModel):
     status: str
     poly: str
     client_account_manager: str | None
+    final_origin: str | None
+    plant: int | None
 
 
 class ReservationShort(BaseModel):

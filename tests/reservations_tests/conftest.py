@@ -107,3 +107,26 @@ def reservation_import_file(admin_api_client: APIClient) -> ReservationImport:
         )
         response.raise_for_status()
         logger.info(f"Removed import reservation file id: {import_file.results[0].id}")
+
+
+@pytest.fixture()
+def reservation_with_custom_plant(
+    api_client: APIClient, pool_weeks: list[PoolWeek], titles_active: list[Title]
+) -> Reservation:
+    data = copy.deepcopy(reservation_data)
+    data["title"] = titles_active[0].id
+    data["pool_week"] = pool_weeks[0].id
+    data["origin"] = "test_custom_plant"
+    response = api_client.post(endpoint="reservations/", json=data)
+    response.raise_for_status()
+    logger.info(f"Created reservation id: {response.json()['id']}")
+    try:
+        response = api_client.get(endpoint=f"reservations/{response.json()['id']}/")
+        reservation = Reservation(**response.json())
+        yield reservation
+    except Exception as e:
+        logger.error(f"Something went wrong with new reservation: {e}")
+    finally:
+        api_client.delete(endpoint=f"reservations/{response.json()['id']}/")
+        response.raise_for_status()
+        logger.info(f"Removed reservation id: {response.json()['id']}")

@@ -35,15 +35,43 @@ class TestReservations:
         self, reservation: Reservation, titles_active, pool_weeks: list[PoolWeek]
     ):
         assert (
-            reservation.title == titles_active[0].id
+            reservation.title.id == titles_active[0].id
         ), "Unexpected title id used in newly created reservation"
         assert (
-            reservation.pool_week == pool_weeks[0].id
+            reservation.pool_week.id == pool_weeks[0].id
         ), "Unexpected pool_week id used in newly created reservation"
         assert reservation.status == ReservationStatus.PENDING
         for k, v in reservation_data.items():
             if k not in ["status", "title", "pool_week"]:
                 assert getattr(reservation, k) == v, f"Unexpected value for key:{k}"
+
+    @pytest.mark.test_case_id("17311")
+    def test_create_reservation_with_default_plant(
+        self, reservation: Reservation, titles_active, pool_weeks: list[PoolWeek]
+    ):
+        assert (
+            reservation.plant is None
+        ), "Unexpected plant in newly created reservation"
+        assert (
+            reservation.final_origin == reservation.title.origin
+        ), "Reservation final origin doesn't match to title origin"
+
+    @pytest.mark.test_case_id("17312")
+    def test_create_reservation_with_custom_plant(
+        self, reservation_with_custom_plant: Reservation, pool_weeks: list[PoolWeek]
+    ):
+        """
+        To avoid generating to many plants in DB we are using the same value for all test,
+        the case with creating new plant in DB has to be verified manually
+        """
+
+        assert reservation_with_custom_plant.plant is not None and isinstance(
+            reservation_with_custom_plant.plant, int
+        ), "Unexpected plant in newly created reservation"
+        assert (
+            reservation_with_custom_plant.final_origin
+            == reservation_with_custom_plant.origin
+        ), "Reservation final origin doesn't match to title origin"
 
     @pytest.mark.test_case_id("15300")
     @pytest.mark.parametrize(
@@ -369,6 +397,8 @@ class TestReservations:
             ):
                 reservation.status = status
                 data = reservation.model_dump()
+                data["title"] = reservation.title.id
+                data["pool_week"] = reservation.pool_week.id
                 response = api_client.patch(
                     endpoint=f"reservations/{reservation.id}/",
                     data=data,
@@ -404,8 +434,8 @@ class TestReservations:
             data={"status": on_status},
         )
         data = reservation_data_factory()
-        data["title"] = reservation.title
-        data["pool_week"] = reservation.pool_week
+        data["title"] = reservation.title.id
+        data["pool_week"] = reservation.pool_week.id
 
         response = api_client.put(endpoint=f"reservations/{reservation.id}/", data=data)
 

@@ -1,15 +1,13 @@
 import copy
 import logging
-import time
+import os
 import uuid
 from logging import config, getLogger
-import datetime
 from typing import TypeVar, Type
+
 import pytest
 import requests
-import os
 import yaml
-from faker import Faker
 from pydantic import BaseModel
 from requests import RequestException
 
@@ -18,11 +16,10 @@ from tests.titles_tests.helpers import (
     title_data_factory,
     extract_ids_from_nested_fields,
 )
+from utils.api_client import APIClient
 from utils.api_models.pool_weeks_models import PoolWeek, PoolWeeksResponse
 from utils.api_models.reservations_models import (
     Reservation,
-    ReservationShort,
-    ReservationResponse,
 )
 from utils.api_models.titles_models import (
     Title,
@@ -30,9 +27,6 @@ from utils.api_models.titles_models import (
     StatusEnum,
     CreateTitleResponse,
 )
-
-from utils.api_client import APIClient
-
 
 T = TypeVar("T", bound=BaseModel)
 logger = getLogger(__name__)
@@ -203,10 +197,11 @@ def reservation(
     response.raise_for_status()
     logger.info(f"Created reservation id: {response.json()['id']}")
     try:
-        reservation = ReservationShort(**response.json())
+        response = api_client.get(endpoint=f"reservations/{response.json()['id']}/")
+        reservation = Reservation(**response.json())
         yield reservation
     except Exception as e:
-        logger.error(e)
+        logger.error(f"Something went wrong with new reservation: {e}")
     finally:
         api_client.delete(endpoint=f"reservations/{response.json()['id']}/")
         response.raise_for_status()
