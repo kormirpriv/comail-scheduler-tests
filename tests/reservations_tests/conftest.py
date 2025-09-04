@@ -90,7 +90,8 @@ def reservation_import_file(admin_api_client: APIClient) -> ReservationImport:
     with open(filepath, "rb") as f:
         file = {"file_uploaded": f}
         response = admin_api_client.post("reservations/upload/from-file/", files=file)
-
+        logger.info(f"Reservation import msg: {response.text}")
+        response.raise_for_status()
     response = admin_api_client.get(
         "reservations/import-files/", params={"order_by": "-created_date"}
     )
